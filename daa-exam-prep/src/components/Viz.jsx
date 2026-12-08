@@ -200,10 +200,14 @@ export function GraphSVG({ g, hl = [], caption }) {
           return (
             <g key={i}>
               <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? '#ea580c' : '#94a3b8'} strokeWidth={on ? 4 : 1.8} markerEnd={g.directed ? `url(#${on ? 'arrh' : 'arr'})` : undefined} />
-              <rect x={mx - 11} y={my - 9} width="22" height="18" rx="4" fill="#fff" stroke={on ? '#ea580c' : '#cbd5e1'} />
-              <text x={mx} y={my + 4.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={on ? '#c2410c' : '#334155'}>
-                {e.w}
-              </text>
+              {e.w !== undefined && (
+                <>
+                  <rect x={mx - 11} y={my - 9} width="22" height="18" rx="4" fill="#fff" stroke={on ? '#ea580c' : '#cbd5e1'} />
+                  <text x={mx} y={my + 4.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={on ? '#c2410c' : '#334155'}>
+                    {e.w}
+                  </text>
+                </>
+              )}
             </g>
           );
         })}

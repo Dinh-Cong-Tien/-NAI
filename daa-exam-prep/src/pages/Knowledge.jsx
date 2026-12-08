@@ -28,7 +28,7 @@ function Example({ ex, idx }) {
 }
 
 export default function Knowledge({ initial }) {
-  const [cid, setCid] = useState(initial || 'c1');
+  const [cid, setCid] = useState(initial || 'c0');
   const ch = CHAPTERS.find((c) => c.id === cid) || CHAPTERS[0];
   const select = (id) => {
     setCid(id);
@@ -46,7 +46,7 @@ export default function Knowledge({ initial }) {
             <span className="tab-no">{c.no}</span>
             <span>
               <b>{c.title}</b>
-              <small>{c.examples.length} bài giải mẫu</small>
+              <small>{c.examples.length ? `${c.examples.length} bài giải mẫu` : 'Tóm tắt cần nắm'}</small>
             </span>
           </button>
         ))}
@@ -56,7 +56,7 @@ export default function Knowledge({ initial }) {
           <BookOpen size={20} />
           <div>
             <h2>
-              Chương {ch.no}. {ch.title}
+              {ch.id === 'c0' ? ch.title : `Chương ${ch.no}. ${ch.title}`}
             </h2>
             <div className="ch-exam">Trong đề thi: {ch.exam}</div>
           </div>
@@ -69,7 +69,7 @@ export default function Knowledge({ initial }) {
           </section>
         ))}
       </div>
-      <h3 className="ex-list-title">Bài giải mẫu chương {ch.no}</h3>
+      {ch.examples.length > 0 && <h3 className="ex-list-title">Bài giải mẫu chương {ch.no}</h3>}
       {ch.examples.map((ex, i) => (
         <Example key={`${cid}-${i}`} ex={ex} idx={i} />
       ))}

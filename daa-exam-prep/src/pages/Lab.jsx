@@ -174,7 +174,7 @@ const TOOLS = [
   {
     id: 'frac',
     group: 'Tham lam',
-    name: 'Ba lô / thuê xe (chia được)',
+    name: 'Ba lô từng phần (chia được)',
     fields: [
       { k: 'w', label: 'Trọng lượng', def: '10, 20, 30' },
       { k: 'v', label: 'Giá trị', def: '60, 100, 120' },

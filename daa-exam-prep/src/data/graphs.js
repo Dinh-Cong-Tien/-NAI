@@ -168,3 +168,40 @@ export const MAZE3 = {
   start: [0, 0],
   end: [4, 4],
 };
+
+// Đồ thị 6 thành phố của slide 7 (Find path): đi từ 1 đến 4.
+export const G_PATH_EDGES = [[1, 2], [2, 3], [3, 4], [1, 6], [2, 6], [6, 5], [5, 3]];
+export const G_PATH = {
+  nodes: [
+    { id: '1', x: 50, y: 50 },
+    { id: '2', x: 200, y: 50 },
+    { id: '3', x: 350, y: 50 },
+    { id: '6', x: 125, y: 180 },
+    { id: '5', x: 275, y: 180 },
+    { id: '4', x: 440, y: 160 },
+  ],
+  edges: G_PATH_EDGES.map(([u, v]) => ({ u: String(u), v: String(v) })),
+};
+
+// Đồ thị cho đề Prim.
+export const G_PRIM = {
+  nodes: [
+    { id: 'A', x: 50, y: 120 },
+    { id: 'B', x: 180, y: 40 },
+    { id: 'C', x: 330, y: 40 },
+    { id: 'D', x: 180, y: 210 },
+    { id: 'E', x: 330, y: 210 },
+    { id: 'F', x: 450, y: 125 },
+  ],
+  edges: [
+    { u: 'A', v: 'B', w: 6 },
+    { u: 'A', v: 'D', w: 4 },
+    { u: 'B', v: 'C', w: 5 },
+    { u: 'B', v: 'D', w: 3 },
+    { u: 'B', v: 'E', w: 7 },
+    { u: 'C', v: 'E', w: 2 },
+    { u: 'C', v: 'F', w: 8 },
+    { u: 'D', v: 'E', w: 9 },
+    { u: 'E', v: 'F', w: 4 },
+  ],
+};

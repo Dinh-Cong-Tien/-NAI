@@ -569,3 +569,342 @@ export const fmt = (x, d = 4) => {
   if (Number.isInteger(x)) return String(x);
   return String(+x.toFixed(d));
 };
+
+// ================= BỔ SUNG THEO SLIDE =================
+
+// Slide 4: maxmin(A, x, y) chia để trị. Trả về cây gọi đệ quy và số phép so sánh.
+export function maxMinTrace(arr) {
+  let comps = 0;
+  function go(x, y) {
+    const node = { label: `[${x + 1}..${y + 1}]`, children: [], status: 'ok' };
+    if (y - x <= 1) {
+      const mx = Math.max(arr[x], arr[y]);
+      const mn = Math.min(arr[x], arr[y]);
+      if (y > x) comps += 1;
+      node.sub = `max=${mx}, min=${mn}`;
+      node.status = 'sol';
+      node.res = [mx, mn];
+      return node;
+    }
+    const m = Math.floor((x + y) / 2);
+    const a = go(x, m);
+    const b = go(m + 1, y);
+    comps += 2;
+    node.children = [a, b];
+    node.res = [Math.max(a.res[0], b.res[0]), Math.min(a.res[1], b.res[1])];
+    node.sub = `max=${node.res[0]}, min=${node.res[1]}`;
+    return node;
+  }
+  const root = go(0, arr.length - 1);
+  return { root, max: root.res[0], min: root.res[1], comps };
+}
+
+// Slide 4: Karatsuba — p = aL·bL, q = aR·bR, r = (aL + aR)(bL + bR); a·b = p·10^n + (r − p − q)·10^(n/2) + q
+export function karatsubaTrace(a, b) {
+  const rows = [];
+  let mults = 0;
+  function go(x, y, depth) {
+    if (x < 10 || y < 10) {
+      mults += 1;
+      return { label: `${x}×${y}`, sub: `= ${x * y}`, children: [], status: 'sol', val: x * y };
+    }
+    const n = Math.max(String(x).length, String(y).length);
+    const h = Math.floor(n / 2);
+    const p10 = 10 ** h;
+    const xL = Math.floor(x / p10), xR = x % p10, yL = Math.floor(y / p10), yR = y % p10;
+    const P = go(xL, yL, depth + 1);
+    const Q = go(xR, yR, depth + 1);
+    const R = go(xL + xR, yL + yR, depth + 1);
+    const val = P.val * 10 ** (2 * h) + (R.val - P.val - Q.val) * p10 + Q.val;
+    rows.push({ depth, x, y, h, xL, xR, yL, yR, p: P.val, q: Q.val, r: R.val, val });
+    P.edge = 'p'; Q.edge = 'q'; R.edge = 'r';
+    return { label: `${x}×${y}`, sub: `= ${val}`, children: [P, Q, R], status: 'ok', val };
+  }
+  const root = go(a, b, 0);
+  return { root, rows: rows.reverse(), value: root.val, mults };
+}
+
+// Prim (slide 6 nhắc tên). Trả về từng bước chọn cạnh.
+export function prim(vertices, edges, start) {
+  const inT = new Set([start]);
+  const tree = [];
+  const rows = [];
+  let total = 0;
+  while (inT.size < vertices.length) {
+    const cand = edges.filter((e) => inT.has(e.u) !== inT.has(e.v)).sort((a, b) => a.w - b.w || (a.u + a.v).localeCompare(b.u + b.v));
+    if (!cand.length) break;
+    const e = cand[0];
+    const nv = inT.has(e.u) ? e.v : e.u;
+    inT.add(nv);
+    tree.push(e);
+    total += e.w;
+    rows.push({ cand: cand.map((c) => `${c.u}${c.v}(${c.w})`), e, nv, set: [...inT].join(', '), total });
+  }
+  return { tree, rows, total };
+}
+
+// Slide 7: Find path — liệt kê mọi đường đi từ s đến t, không đi lại thành phố cũ.
+export function findPathTree(n, adjEdges, s, t) {
+  const C = Array.from({ length: n + 1 }, () => Array(n + 1).fill(0));
+  adjEdges.forEach(([u, v]) => { C[u][v] = 1; C[v][u] = 1; });
+  const sols = [];
+  function build(path) {
+    const last = path[path.length - 1];
+    const node = { label: path.join(''), children: [], status: 'ok', edge: path.length > 1 ? String(last) : undefined };
+    if (last === t) {
+      node.status = 'sol';
+      sols.push(path.slice());
+      return node;
+    }
+    for (let j = 1; j <= n; j++) if (C[last][j] && !path.includes(j)) node.children.push(build(path.concat(j)));
+    if (!node.children.length) node.deadEnd = true;
+    return node;
+  }
+  return { root: build([s]), sols, C };
+}
+
+// Slide 7: ba lô 0-1 bằng quay lui (bản "simpler algorithm": thử s[k] = 0 trước, s[k] = 1 nếu còn chứa được).
+export function knapsackBTTree(items, W) {
+  const n = items.length;
+  let best = -1;
+  let bestSol = null;
+  const leaves = [];
+  function build(s, cap, val) {
+    const k = s.length;
+    const node = { label: s.length ? s.join('') : 'Gốc', sub: `W=${cap}, V=${val}`, children: [], status: 'ok' };
+    if (k === n) {
+      node.status = 'sol';
+      leaves.push({ s: s.slice(), val, cap });
+      if (val > best) { best = val; bestSol = s.slice(); }
+      return node;
+    }
+    const c0 = build(s.concat(0), cap, val); c0.edge = '0';
+    node.children.push(c0);
+    if (cap >= items[k].w) {
+      const c1 = build(s.concat(1), cap - items[k].w, val + items[k].v); c1.edge = '1';
+      node.children.push(c1);
+    } else {
+      node.children.push({ label: s.concat(1).join(''), sub: `${cap} < w${k + 1}=${items[k].w}`, children: [], status: 'dead', edge: '1' });
+    }
+    return node;
+  }
+  const root = build([], W, 0);
+  return { root, best, bestSol, leaves };
+}
+
+// Bubble sort — đếm số phép so sánh và đổi chỗ (slide 2, bài tập 3).
+export function bubbleCount(arr) {
+  const a = arr.slice();
+  let comps = 0, swaps = 0;
+  for (let i = 0; i < a.length - 1; i++)
+    for (let j = a.length - 1; j > i; j--) {
+      comps++;
+      if (a[j] < a[j - 1]) { [a[j], a[j - 1]] = [a[j - 1], a[j]]; swaps++; }
+    }
+  return { comps, swaps, sorted: a };
+}
+
+// ============ BỔ SUNG: LIS, đổi tiền QHĐ, Bin Packing ============
+
+// Dãy con tăng dài nhất (LIS) — QHĐ O(n²)
+export function lisDP(a) {
+  const n = a.length;
+  const L = Array(n).fill(1);
+  const prev = Array(n).fill(-1);
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < i; j++)
+      if (a[j] < a[i] && L[j] + 1 > L[i]) {
+        L[i] = L[j] + 1;
+        prev[i] = j;
+      }
+  let end = 0;
+  for (let i = 1; i < n; i++) if (L[i] > L[end]) end = i;
+  const idx = [];
+  for (let k = end; k !== -1; k = prev[k]) idx.unshift(k);
+  return { L, prev, end, idx, seq: idx.map((k) => a[k]), best: L[end] };
+}
+
+// Đổi tiền QHĐ (slide 5, Problem 3): dp[i] = min(dp[i], dp[i − c] + 1)
+export function coinDP(coins, S) {
+  const dp = Array(S + 1).fill(Infinity);
+  const from = Array(S + 1).fill(null);
+  dp[0] = 0;
+  for (let i = 1; i <= S; i++)
+    for (const c of coins)
+      if (c <= i && dp[i - c] + 1 < dp[i]) {
+        dp[i] = dp[i - c] + 1;
+        from[i] = c;
+      }
+  const used = [];
+  if (dp[S] !== Infinity) for (let x = S; x > 0; x -= from[x]) used.push(from[x]);
+  return { dp, from, used, best: dp[S] === Infinity ? -1 : dp[S] };
+}
+
+// Bin Packing tham lam: 'NF' Next Fit, 'FF' First Fit, 'FFD' First Fit Decreasing
+export function binPack(items, C, mode = 'FF') {
+  let list = items.map((w, i) => ({ name: `a${i + 1}`, w }));
+  if (mode === 'FFD') list = list.slice().sort((x, y) => y.w - x.w);
+  const bins = [];
+  const rows = [];
+  for (const it of list) {
+    let k = -1;
+    if (mode === 'NF') {
+      if (bins.length && bins[bins.length - 1].load + it.w <= C) k = bins.length - 1;
+    } else k = bins.findIndex((b) => b.load + it.w <= C);
+    const isNew = k === -1;
+    if (isNew) {
+      bins.push({ load: 0, items: [] });
+      k = bins.length - 1;
+    }
+    bins[k].load += it.w;
+    bins[k].items.push(it);
+    rows.push({ it, k, isNew, loads: bins.map((b) => b.load) });
+  }
+  const lower = Math.ceil(items.reduce((s, w) => s + w, 0) / C);
+  return { list, bins, rows, lower };
+}
+
+// ============ CÁC DẠNG QHĐ BỔ SUNG ============
+
+export function fibDP(n) {
+  const F = [1, 1];
+  for (let i = 2; i <= n; i++) F[i] = F[i - 1] + F[i - 2];
+  const calls = (k) => (k <= 1 ? 1 : 1 + calls(k - 1) + calls(k - 2));
+  return { F: F.slice(0, n + 1), naiveCalls: calls(n) };
+}
+
+export function catalanDP(n) {
+  const T = [0, 1];
+  const terms = [null, null];
+  for (let m = 2; m <= n; m++) {
+    let s = 0;
+    const parts = [];
+    for (let i = 1; i < m; i++) {
+      s += T[i] * T[m - i];
+      parts.push(`T(${i})·T(${m - i})`);
+    }
+    T[m] = s;
+    terms[m] = parts;
+  }
+  return { T, terms };
+}
+
+export function maxSubarray(a) {
+  const d = [a[0]];
+  const st = [0];
+  for (let i = 1; i < a.length; i++) {
+    if (d[i - 1] + a[i] > a[i]) {
+      d[i] = d[i - 1] + a[i];
+      st[i] = st[i - 1];
+    } else {
+      d[i] = a[i];
+      st[i] = i;
+    }
+  }
+  let end = 0;
+  for (let i = 1; i < a.length; i++) if (d[i] > d[end]) end = i;
+  return { d, st, end, start: st[end], best: d[end] };
+}
+
+export function editDistance(X, Y) {
+  const m = X.length;
+  const n = Y.length;
+  const D = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      D[i][j] = X[i - 1] === Y[j - 1] ? D[i - 1][j - 1] : 1 + Math.min(D[i - 1][j - 1], D[i - 1][j], D[i][j - 1]);
+  const ops = [];
+  const path = new Set();
+  let i = m;
+  let j = n;
+  path.add(`${i},${j}`);
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && X[i - 1] === Y[j - 1]) {
+      ops.unshift(`giữ ${X[i - 1]}`);
+      i--; j--;
+    } else if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + 1) {
+      ops.unshift(`thay ${X[i - 1]} → ${Y[j - 1]}`);
+      i--; j--;
+    } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) {
+      ops.unshift(`xóa ${X[i - 1]}`);
+      i--;
+    } else {
+      ops.unshift(`chèn ${Y[j - 1]}`);
+      j--;
+    }
+    path.add(`${i},${j}`);
+  }
+  return { D, ops, path, best: D[m][n] };
+}
+
+export function subsetSumDP(a, S) {
+  const n = a.length;
+  const T = Array.from({ length: n + 1 }, () => Array(S + 1).fill(false));
+  T[0][0] = true;
+  for (let i = 1; i <= n; i++)
+    for (let s = 0; s <= S; s++) T[i][s] = T[i - 1][s] || (a[i - 1] <= s && T[i - 1][s - a[i - 1]]);
+  const chosen = [];
+  const path = new Set();
+  if (T[n][S]) {
+    let s = S;
+    for (let i = n; i > 0; i--) {
+      path.add(`${i},${s}`);
+      if (!T[i - 1][s]) {
+        chosen.unshift(i);
+        s -= a[i - 1];
+      }
+    }
+  }
+  return { T, chosen, path, ok: T[n][S] };
+}
+
+export function unboundedKnap(items, W) {
+  const V = Array(W + 1).fill(0);
+  const pick = Array(W + 1).fill(-1);
+  for (let c = 1; c <= W; c++)
+    items.forEach((it, k) => {
+      if (it.w <= c && V[c - it.w] + it.v > V[c]) {
+        V[c] = V[c - it.w] + it.v;
+        pick[c] = k;
+      }
+    });
+  const used = [];
+  for (let c = W; c > 0 && pick[c] !== -1; c -= items[pick[c]].w) used.push(pick[c]);
+  return { V, pick, used, best: V[W] };
+}
+
+export function coinWays(coins, S) {
+  const ways = Array(S + 1).fill(0);
+  ways[0] = 1;
+  const rows = [];
+  for (const c of coins) {
+    for (let i = c; i <= S; i++) ways[i] += ways[i - c];
+    rows.push({ c, w: ways.slice() });
+  }
+  return { rows, best: ways[S] };
+}
+
+export function gridMinPath(g) {
+  const m = g.length;
+  const n = g[0].length;
+  const D = g.map((r) => r.map(() => 0));
+  for (let i = 0; i < m; i++)
+    for (let j = 0; j < n; j++) {
+      if (i === 0 && j === 0) D[i][j] = g[i][j];
+      else if (i === 0) D[i][j] = D[i][j - 1] + g[i][j];
+      else if (j === 0) D[i][j] = D[i - 1][j] + g[i][j];
+      else D[i][j] = g[i][j] + Math.min(D[i - 1][j], D[i][j - 1]);
+    }
+  const path = [];
+  let i = m - 1;
+  let j = n - 1;
+  path.unshift([i, j]);
+  while (i > 0 || j > 0) {
+    if (i === 0) j--;
+    else if (j === 0) i--;
+    else if (D[i - 1][j] <= D[i][j - 1]) i--;
+    else j--;
+    path.unshift([i, j]);
+  }
+  return { D, path, best: D[m - 1][n - 1] };
+}

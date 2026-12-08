@@ -35,7 +35,7 @@ export default function Overview({ go }) {
               <span className="chip-no">{c.no}</span>
               <b>{c.title}</b>
               <small>{c.exam}</small>
-              <small className="mut">{c.examples.length} bài giải mẫu từng bước</small>
+              <small className="mut">{c.examples.length ? `${c.examples.length} bài giải mẫu từng bước` : 'Bản chất độ phức tạp · ý tưởng giải thuật · các problem'}</small>
             </button>
           ))}
         </div>

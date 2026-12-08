@@ -1,6 +1,6 @@
-import { P, L, OL, CODE, TB, F, ANS, TIP, WARN, PART, bQuickSort, QS_COMPLEXITY, bStrassen, bBlockMul, MATMUL_COMPLEXITY, bMatrixChain, bLCS, bBinom, bKruskal, bDijkstra, bHuffman, bCoin, bGreedyKnap, bTruck, bStrings, bKSubsets, bQueens, bMaze, bExperiment, BT_TEMPLATE, GRAPH } from '../lib/build';
-import { boundedKnapsack, binaryTree, fmt } from '../lib/algo';
-import { G_E1, G_E5, MAZE3 } from './graphs';
+import { P, L, OL, CODE, TB, F, ANS, TIP, WARN, PART, bQuickSort, QS_COMPLEXITY, bStrassen, bBlockMul, MATMUL_COMPLEXITY, bMatrixChain, bLCS, bBinom, bKruskal, bDijkstra, bHuffman, bCoin, bGreedyKnap, bTruck, bStrings, bKSubsets, bQueens, bMaze, bExperiment, BT_TEMPLATE, GRAPH, QUEENS_ARRAY_CODE, TREE, SL_RULES, SL_CASES, SL_ASYM, SL_REC, SL_GREEDY, SL_GREEDY_PROOF, SL_DP, SL_DP_NOTE, SL_DC, SL_BT, bMaxMin, bKaratsuba, bPrim, bFindPath, bKnapBT, bGreedyCriteria, bActivity, bPerm, bKnap01 } from '../lib/build';
+import { boundedKnapsack, binaryTree, fmt, bubbleCount, kruskal } from '../lib/algo';
+import { G_E1, G_E5, MAZE3, G_PATH, G_PATH_EDGES, G_PRIM } from './graphs';
 import { CPP_TIMING } from './knowledge';
 
 // Đề bằng tiếng Anh như đề thật + dòng dịch tiếng Việt.
@@ -25,20 +25,28 @@ const PRODUCTS = [
 ];
 const CAPITAL = 1900;
 
-function productGreedy() {
+const CRITERIA = {
+  ratio: (a, b) => b.r - a.r || a.w - b.w, // lãi/vốn giảm dần
+  profit: (a, b) => b.v - a.v, // lãi giảm dần
+  capital: (a, b) => a.w - b.w, // vốn tăng dần (bằng nhau giữ thứ tự bảng)
+};
+
+function productGreedy(crit = 'ratio') {
   const its = PRODUCTS.map((p) => ({ ...p, r: p.v / p.w }));
-  const sorted = its.slice().sort((a, b) => b.r - a.r || a.w - b.w);
+  const sorted = its.slice().sort(CRITERIA[crit]);
   let cap = CAPITAL;
   let total = 0;
+  const picks = [];
   const rows = sorted.map((it) => {
     const q = Math.min(it.max, Math.floor(cap / it.w));
+    if (q) picks.push(`${q}×${it.name}`);
     const before = cap;
     cap -= q * it.w;
     total += q * it.v;
     return [it.name, fmt(it.r, 4), String(before), q ? `<b class="ok">${q} lô</b> (${q}×${it.w} = ${q * it.w})` : `<span class="mut">0 (vốn còn ${before} &lt; ${it.w})</span>`, String(cap), String(total)];
   });
   const opt = boundedKnapsack(PRODUCTS, CAPITAL, 50);
-  return { sorted, rows, total, cap, opt };
+  return { sorted, rows, total, cap, opt, pick: picks.join(' + ') };
 }
 
 const ORIGINAL1 = {
@@ -63,17 +71,19 @@ return A`),
         EN('Compare the complexity of the above algorithm with O(n²log₂n).', 'So sánh độ phức tạp của thuật toán trên với O(n²log₂n).'),
       ],
       solution: () => [
-        P('Ý nghĩa: thuật toán tham lam xếp lịch công việc — duyệt công việc theo thời điểm kết thúc, kiểm tra với các việc đã chọn trong A, nếu tương thích thì thêm vào A.'),
+        P('<b>Dòng 1 (Sắp xếp):</b> Sắp xếp n công việc tốn thời gian <b>O(n log₂n)</b>.'),
+        P('<b>Dòng 2 (Khởi tạo A ← ∅):</b> Tốn <b>O(1)</b>.'),
+        P('<b>Dòng 3 – 6 (Hai vòng lặp lồng nhau):</b>'),
         L([
-          '<b>Sắp xếp</b> n công việc theo f<sub>i</sub> (MergeSort/HeapSort): <b>O(n log₂n)</b>.',
-          'Vòng <b>i</b> chạy n lần. Vòng <b>j</b> chạy |A| lần; vì A chỉ chứa các việc đã xét nên |A| ≤ i − 1.',
-          'Số lần kiểm tra tương thích ≤ Σ<sub>i=1..n</sub> (i − 1) = 0 + 1 + … + (n − 1) = n(n − 1)/2 = <b>O(n²)</b> (xấu nhất khi mọi việc đều được chọn, |A| = i − 1).',
+          'Vòng lặp ngoài chạy <b>n</b> lần (i từ 1 đến n).',
+          'Vòng lặp trong chạy tối đa <b>n</b> lần (vì tập A chứa tối đa n công việc).',
+          '⇒ Tổng chi phí của hai vòng lặp là n × n = <b>O(n²)</b>.',
         ]),
+        P('<b>Kết luận độ phức tạp:</b> Lấy bậc lớn nhất của các bước trên:'),
         F('T(n) = O(n log₂n) + O(n²) = O(n²)'),
-        P('So sánh với g(n) = n²log₂n bằng giới hạn:'),
-        F('lim<sub>n→∞</sub> n² / (n² log₂n) = lim<sub>n→∞</sub> 1 / log₂n = 0'),
-        ANS('T(n) = O(n²) và n² tăng chậm hơn hẳn n²log₂n ⇒ thuật toán <b>thuộc O(n²log₂n)</b> (vì O(n²) ⊂ O(n²log₂n)) nhưng <b>nhanh hơn</b>, tức T(n) ≠ Θ(n²log₂n).'),
-        TIP('Cải tiến: vì công việc đã sắp theo f, chỉ cần so s<sub>i</sub> với thời điểm kết thúc của việc chọn cuối cùng ⇒ vòng j còn O(1) ⇒ toàn thuật toán O(n log n) (do bước sắp xếp).'),
+        P('<b>So sánh với O(n² log₂n):</b>'),
+        P('Ta có n² &lt; n² log₂n với mọi n &gt; 2 (vì log₂n &gt; 1 khi n &gt; 2).'),
+        ANS('<b>Kết luận:</b> Độ phức tạp O(n²) của thuật toán <b>nhỏ hơn</b> (tức là thuật toán chạy <b>nhanh hơn</b>) so với O(n² log₂n).'),
       ],
     },
     {
@@ -82,33 +92,22 @@ return A`),
       topic: 'Lớp độ phức tạp & tìm kiếm nhị phân',
       prompt: [EN('Arrange the following algorithms in non-decreasing order, after that given the complexity of the binary search algorithm: <i>Linear; logarithmic; linearithmic; factorial; quadratic; exponential; cubic</i>', 'Sắp xếp theo thứ tự không giảm, sau đó cho biết độ phức tạp của tìm kiếm nhị phân.')],
       solution: () => [
-        TB(
-          ['Thứ tự', 'Tên', 'Ký hiệu', 'n = 8', 'n = 16'],
-          [
-            ['1', 'logarithmic', 'O(log n)', '3', '4'],
-            ['2', 'linear', 'O(n)', '8', '16'],
-            ['3', 'linearithmic', 'O(n log n)', '24', '64'],
-            ['4', 'quadratic', 'O(n²)', '64', '256'],
-            ['5', 'cubic', 'O(n³)', '512', '4 096'],
-            ['6', 'exponential', 'O(2ⁿ)', '256', '65 536'],
-            ['7', 'factorial', 'O(n!)', '40 320', '≈ 2.09·10¹³'],
-          ],
-        ),
-        ANS('logarithmic &lt; linear &lt; linearithmic &lt; quadratic &lt; cubic &lt; exponential &lt; factorial.'),
-        CODE(`function BinarySearch(a[1..n], x)       // a đã sắp tăng dần
-  l ← 1 ; r ← n
-  while l <= r do
-    m ← (l + r) div 2
-    if a[m] = x then return m
-    else if x < a[m] then r ← m − 1
-    else l ← m + 1
-  return 0                               // không tìm thấy`),
-        L([
-          'Mỗi lần so sánh, đoạn tìm kiếm còn một nửa: n → n/2 → n/4 → … → 1.',
-          'Hệ thức: T(1) = 1, T(n) = T(n/2) + 1 ⇒ T(n) = T(n/2<sup>k</sup>) + k; với 2<sup>k</sup> = n ⇒ T(n) = 1 + log₂n.',
-          'Tốt nhất: <b>O(1)</b> (x ở chính giữa). Xấu nhất: <b>O(log₂n)</b> (⌊log₂n⌋ + 1 lần so sánh). Trung bình: <b>O(log₂n)</b>.',
+        PART('1. Sắp xếp các lớp độ phức tạp', [
+          L([
+            '<b>Logarithmic</b> (Logarit): O(log n)',
+            '<b>Linear</b> (Tuyến tính): O(n)',
+            '<b>Linearithmic</b> (Tuyến tính logarit): O(n log n)',
+            '<b>Quadratic</b> (Bậc hai): O(n²)',
+            '<b>Cubic</b> (Bậc ba): O(n³)',
+            '<b>Exponential</b> (Hàm mũ): O(kⁿ) (ví dụ O(2ⁿ))',
+            '<b>Factorial</b> (Giai thừa): O(n!)',
+          ]),
+          P('<b>Thứ tự sắp xếp không giảm (từ nhỏ đến lớn):</b>'),
+          F('logarithmic ≤ linear ≤ linearithmic ≤ quadratic ≤ cubic ≤ exponential ≤ factorial'),
         ]),
-        ANS('Tìm kiếm nhị phân thuộc lớp <b>logarithmic O(log n)</b> — lớp nhỏ nhất trong dãy trên.'),
+        PART('2. Độ phức tạp của tìm kiếm nhị phân', [
+          ANS('Thuật toán tìm kiếm nhị phân (Binary Search) có độ phức tạp là <b>Logarithmic — O(log n)</b>.'),
+        ]),
       ],
     },
     {
@@ -124,32 +123,21 @@ return A`),
         ),
         EN('Apply the greedy method, design an algorithm for the problem to get the highest profit.', 'Áp dụng phương pháp tham lam, thiết kế thuật toán để thu lợi nhuận cao nhất.'),
       ],
-      solution: () => {
-        const r = productGreedy();
-        const opt = r.opt.pick.map(([i, q]) => `${q}×${PRODUCTS[i].name}`).join(' + ');
-        return [
-          WARN('Đề không ghi rõ đơn vị. Nếu mỗi mặt hàng chỉ nhập 1 lần thì tổng vốn 7 mặt hàng là 1 500 &lt; 1 900 nên lấy hết, không cần tham lam. Vì vậy hiểu theo cách hợp lý: <b>đơn vị nghìn đồng</b> (tổng vốn 1 900 nghìn), mỗi mặt hàng nhập được nhiều lô, mỗi lô tốn vốn = Investment và lãi = Profit, cột Sales là <b>số lô tối đa bán được</b>.'),
-          PART('Mô hình hóa', [
-            L([
-              'Mặt hàng i: lãi p<sub>i</sub>, vốn c<sub>i</sub> mỗi lô, tối đa s<sub>i</sub> lô. Tổng vốn C = 1 900.',
-              'Tìm số lô x<sub>i</sub> (0 ≤ x<sub>i</sub> ≤ s<sub>i</sub>) sao cho Σ c<sub>i</sub>x<sub>i</sub> ≤ C và Σ p<sub>i</sub>x<sub>i</sub> lớn nhất.',
-              '<b>Tiêu chí tham lam</b>: ưu tiên mặt hàng có <b>hiệu suất lãi/vốn</b> r<sub>i</sub> = p<sub>i</sub>/c<sub>i</sub> lớn nhất (mỗi đồng vốn sinh lãi nhiều nhất); bằng nhau thì ưu tiên vốn nhỏ.',
-            ]),
-          ]),
-          CODE(`procedure GreedyProfit(p[1..n], c[1..n], s[1..n], C)
-  for i ← 1 to n do r[i] ← p[i] / c[i]
-  sắp các mặt hàng giảm dần theo r[i]           // O(n log n)
-  tongLai ← 0
-  for mỗi mặt hàng i theo thứ tự đã sắp do
-    x[i] ← min(s[i], C div c[i])                 // nhập nhiều lô nhất có thể
-    C ← C − x[i]·c[i]
-    tongLai ← tongLai + x[i]·p[i]
-  return x, tongLai                              // tổng O(n log n)`, 'Thuật toán tham lam'),
-          TB(['Mặt hàng', 'r = p/c', 'Vốn trước', 'Số lô nhập', 'Vốn còn', 'Tổng lãi'], r.rows),
-          ANS(`Tham lam: nhập <b>12 lô H4</b> (vốn 1 800), còn dư ${r.cap} không đủ nhập lô nào khác ⇒ lợi nhuận <b>${r.total}</b> (nghìn đồng).`),
-          TIP(`Tham lam cho lời giải tốt và nhanh nhưng không chắc tối ưu: dùng QHĐ (ba lô có giới hạn số lượng) thì tối ưu là ${opt} với lãi ${r.opt.best} &gt; ${r.total}. Khi đề yêu cầu "greedy" thì trình bày như trên và nêu nhận xét này để được trọn điểm.`),
-        ];
-      },
+      solution: () => [
+        P('<b>Bước 1 — Xác định</b> tập ứng viên, ràng buộc và mục tiêu:'),
+        L([
+          '<b>Ứng viên</b>: n = 7 mặt hàng H1, …, H7; mặt hàng i có lợi nhuận p<sub>i</sub>, vốn c<sub>i</sub>, số lượng tối đa q<sub>i</sub> (cột Sales).',
+          '<b>Ràng buộc</b>: tổng vốn không vượt W = 1 900 000: Σ x<sub>i</sub>·c<sub>i</sub> ≤ W, với 0 ≤ x<sub>i</sub> ≤ q<sub>i</sub> (x<sub>i</sub> là số lượng nhập mặt hàng i).',
+          '<b>Mục tiêu</b>: tổng lợi nhuận Σ x<sub>i</sub>·p<sub>i</sub> lớn nhất.',
+        ]),
+        P('<b>Bước 2 — Chọn tiêu chí tham lam</b>: ưu tiên mặt hàng có tỉ số p<sub>i</sub>/c<sub>i</sub> (lợi nhuận trên một đồng vốn) <b>lớn nhất</b> ⇒ tính p<sub>i</sub>/c<sub>i</sub> và sắp các mặt hàng theo thứ tự <b>giảm dần</b>. Khởi tạo vốn còn lại w = W, TotalProfit = 0, x<sub>i</sub> = 0.'),
+        P('<b>Bước 3 — Lần lượt chọn</b> từng mặt hàng i theo thứ tự đã sắp:'),
+        L([
+          'Nếu w ≥ q<sub>i</sub>·c<sub>i</sub> (đủ vốn nhập hết): chọn x<sub>i</sub> = q<sub>i</sub>; w = w − q<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + q<sub>i</sub>·p<sub>i</sub>.',
+          'Ngược lại (không đủ vốn nhập hết): chọn x<sub>i</sub> = ⌊w / c<sub>i</sub>⌋; w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.',
+        ]),
+        P('<b>Bước 4 — Dừng</b> khi hết vốn (w &lt; mọi c<sub>i</sub> còn lại) hoặc đã xét hết mặt hàng; trả về nghiệm (x<sub>1</sub>, …, x<sub>n</sub>) và tổng lợi nhuận TotalProfit.'),
+      ],
     },
     {
       no: 4,
@@ -157,20 +145,47 @@ return A`),
       topic: 'Quay lui — n quân hậu',
       prompt: [EN('Present the backtracking algorithm for the <i>n</i>-queens problem. Draw the state tree with <i>n</i> = 4 queens. (List all the states on the chessboard of (4 × 4))', 'Trình bày thuật toán quay lui cho bài toán n hậu. Vẽ cây trạng thái với n = 4 (liệt kê mọi trạng thái trên bàn cờ 4×4).')],
       solution: () => {
-        const full = bQueens(4);
+        const full = bQueens(4, { showCode: false });
         const cut = bQueens(4, { withDead: true, firstOnly: true, showCode: false });
         return [
-          PART('a) Phân tích bài toán', [
+          PART('a) Bốn bước thiết kế (slide 7)', [
             OL([
-              '<b>Nghiệm</b>: x = (x₁, x₂, …, xₙ), x<sub>i</sub> = cột đặt hậu ở hàng i (mỗi hàng đúng 1 hậu).',
-              '<b>Ứng cử viên</b>: x<sub>i</sub> ∈ {1, 2, …, n}.',
-              '<b>Chấp nhận</b> x<sub>i</sub> = j nếu không bị hậu nào ở hàng 1..i−1 tấn công: cột j trống (cot[j]), đường chéo chính i − j trống (cheo2[i − j + n]), đường chéo phụ i + j trống (cheo1[i + j]).',
-              '<b>Ghi nhận</b>: i = n ⇒ in nghiệm; ngược lại Try(i + 1); quay lui: trả lại 3 mảng về true.',
+              '<b>Biểu diễn nghiệm</b>: quân hậu k đặt ở hàng k nên chỉ cần ghi cột của nó ⇒ nghiệm là vector s = (s₁, s₂, …, sₙ), s<sub>k</sub> = cột của hậu k.',
+              '<b>Các tập A₁, A₂, …, Aₙ và thứ tự xét</b>: A<sub>k</sub> = {1, …, n} với mọi k; các giá trị được xét tăng dần.',
+              '<b>Điều kiện tiếp tục (promising)</b>: nghiệm bộ phận (s₁, …, s<sub>k</sub>) thỏa ràng buộc: mỗi hàng luôn đúng 1 hậu (do cách biểu diễn); cột: s<sub>k</sub> ≠ s<sub>i</sub>; đường chéo: |k − i| ≠ |s<sub>k</sub> − s<sub>i</sub>|, với mọi i ≤ k − 1.',
+              '<b>Tiêu chí nghiệm cuối cùng</b>: k = n (đã đặt đủ n hậu; trong thuật toán: gọi tới k = n + 1 thì in).',
             ]),
+            P('Vì sao điều kiện đường chéo là |k − i| = |s<sub>k</sub> − s<sub>i</sub>|: hai hậu (i, s<sub>i</sub>) và (k, s<sub>k</sub>) cùng đường chéo khi i − s<sub>i</sub> = k − s<sub>k</sub> hoặc i + s<sub>i</sub> = k + s<sub>k</sub> ⇔ |k − i| = |s<sub>k</sub> − s<sub>i</sub>|.'),
           ]),
-          PART('b) Thuật toán và cây trạng thái n = 4', [...full.blocks, { t: 'boards', items: full.r.sols.map((s, k) => ({ n: 4, cols: s, title: `Nghiệm ${k + 1}: x = (${s.join(', ')})` })) }]),
-          PART('c) Cây quay lui chi tiết đến nghiệm đầu tiên (có cả vị trí bị cắt)', cut.blocks),
-          TIP('Độ phức tạp: số nút của cây trong xấu nhất O(n!) (mỗi hàng ít hơn hàng trước ít nhất 1 lựa chọn), kiểm tra an toàn O(1) nhờ 3 mảng logic.'),
+          PART('b) Thuật toán', [
+            CODE(`N-queens(k)
+begin
+   if (k = n+1) then
+      print(s[1..n])
+   else
+      for i from 1 to n do
+         s[k] = i
+         if (promising(s[1..k])) then
+            N-queens(k+1)
+         endif
+      endfor
+   endif
+end
+
+promising(s[1..k])
+begin
+   for i from 1 to k-1 do
+      if (s[k] = s[i] or |i-k| = |s[i]-s[k]|) then
+         return false
+      endif
+   endfor
+   return true
+end
+// Gọi: N-queens(1)`, 'Thuật toán quay lui n hậu (theo slide 7)'),
+          ]),
+          PART('c) Cây trạng thái n = 4 và các nghiệm trên bàn cờ 4×4', [...full.blocks, { t: 'boards', items: full.r.sols.map((s, k) => ({ n: 4, cols: s, title: `Nghiệm ${k + 1}: s = (${s.join(', ')})` })) }]),
+          PART('d) Cây quay lui chi tiết đến nghiệm đầu tiên (có cả vị trí bị cắt)', cut.blocks),
+          TIP('Nhận xét (slide 7): nếu không cắt nhánh mà thử mọi cách đặt 4 hậu vào 16 ô rồi kiểm tra thì có C(16, 4) = 1820 khả năng; quay lui chỉ duyệt vài chục nút ⇒ tiết kiệm rất nhiều thời gian. Độ phức tạp xấu nhất O(n!), mỗi lần promising tốn O(k).'),
         ];
       },
     },
@@ -203,6 +218,12 @@ return A`),
       ],
       solution: () => [
         PART('a) Trường hợp tốt nhất', [
+          L([
+            'Định nghĩa (slide 2): độ phức tạp tốt nhất C<sub>min</sub>(n) = min{C(d) | d ∈ D<sub>n</sub>} — dữ liệu được tổ chức để thuật toán chạy hiệu quả nhất.',
+            'Quy tắc: P(if C then I) ≤ P(C) + P(I); vòng lặp: cộng P(i) qua mọi lần lặp i.',
+            'Đề không khởi tạo <i>max</i>; coi như max ← A[1] trước vòng lặp. <b>Dữ liệu tốt nhất</b>: A[1] là phần tử lớn nhất (vd. mảng giảm dần) ⇒ điều kiện A[i] &gt; max luôn sai, lệnh max ← A[i] không chạy lần nào.',
+            'Lưu ý: vòng <b>for j</b> nằm <b>ngoài</b> lệnh if (thẳng cột với if) nên luôn chạy i lần ở mọi trường hợp.',
+          ]),
           TB(
             ['Lệnh', 'Số lần thực hiện (tốt nhất)', 'Giải thích'],
             [
@@ -212,10 +233,11 @@ return A`),
             ],
           ),
           F('T<sub>best</sub>(n) = n + 0 + n(n+1)/2 = n²/2 + 3n/2'),
-          ANS('T<sub>best</sub>(n) = n²/2 + 3n/2 ∈ O(n²). (Xấu nhất: thêm n phép gán ⇒ n²/2 + 5n/2, vẫn bậc n².)'),
+          ANS('T<sub>best</sub>(n) = n²/2 + 3n/2 ∈ O(n²). (Xấu nhất — mảng tăng dần: thêm n − 1 phép gán max ⇒ n²/2 + 5n/2 − 1, vẫn bậc n².)'),
           bExperiment((n) => n + (n * (n + 1)) / 2, 'T_best(n)', undefined, { label: 'n²/2 + 3n/2', f: (n) => n * n / 2 + 1.5 * n }),
         ], '1'),
         PART('b) Lớp Θ', [
+          P('Định nghĩa (slide 2): f(n) = Θ(g(n)) nếu ∃ c₁ &gt; 0, c₂ &gt; 0, n₀ &gt; 0: 0 ≤ c₁g(n) ≤ f(n) ≤ c₂g(n), ∀ n ≥ n₀.'),
           P('Tìm c₁, c₂ &gt; 0 và n₀ sao cho c₁n² ≤ T(n) ≤ c₂n² với mọi n ≥ n₀ (lấy T(n) = n²/2 + 3n/2; trường hợp xấu nhất làm tương tự).'),
           L([
             'T(n) = n²/2 + 3n/2 ≥ n²/2 ⇒ c₁ = 1/2.',
@@ -232,10 +254,12 @@ return A`),
       prompt: [EN('Design a recursive algorithm to compute the sum of all odd numbers of an array. Estimate the running time of this algorithm.', 'Thiết kế thuật toán đệ quy tính tổng các số lẻ của mảng. Ước lượng thời gian chạy.')],
       solution: () => [
         PART('Thiết kế', [
+          P('Nguyên tắc thiết kế đệ quy (slide 3): cần có <b>trường hợp đơn giản</b> (điểm dừng, lời giải đã biết) và <b>cách chuyển từ trường hợp phức tạp về trường hợp đơn giản</b>; dãy giá trị tham số phải biến đổi đơn điệu và chắc chắn đạt tới điểm dừng.'),
           L([
             'Tham số hóa: SumOdd(A, n) = tổng các số lẻ trong A[1..n].',
             'Phần neo: n = 0 (mảng rỗng) ⇒ 0.',
             'Phần đệ quy: SumOdd(A, n) = SumOdd(A, n − 1) + (A[n] nếu A[n] lẻ, ngược lại 0).',
+            'Tính dừng: tham số n, n − 1, n − 2, … giảm đơn điệu và chắc chắn về 0 ⇒ thuật toán luôn dừng.',
           ]),
           CODE(`function SumOdd(A, n)
   if n = 0 then return 0
@@ -246,6 +270,7 @@ return A`),
           P('Ví dụ A = [3, 8, 5, 2, 7]: SumOdd(5) = 7 + SumOdd(4) = 7 + SumOdd(3) = 7 + 5 + SumOdd(2) = 12 + SumOdd(1) = 12 + 3 + SumOdd(0) = 15.'),
         ]),
         PART('Ước lượng thời gian chạy', [
+          P('Giống ví dụ factorial trong slide 2/3: chọn <b>phép toán cơ bản</b> là phép kiểm tra lẻ (A[n] mod 2 ≠ 0) ⇒ C(0) = 0, C(n) = C(n − 1) + 1 ⇒ <b>C(n) = n</b>. Tính đủ mọi phép toán:'),
           F('T(0) = a;  T(n) = T(n − 1) + b  (b: 1 so sánh, 1 phép mod, ≤ 1 phép cộng)'),
           F('T(n) = T(n−1) + b = T(n−2) + 2b = … = T(0) + n·b = a + b·n'),
           ANS('T(n) = bn + a = <b>Θ(n)</b>; độ sâu đệ quy n ⇒ bộ nhớ ngăn xếp Θ(n).'),
@@ -265,9 +290,19 @@ return A`),
       prompt: [EN('A truck has a capacity of <i>w</i> tons. There are currently <i>m</i> boxes, each weighing <i>w<sub>i</sub></i> (for <i>i</i> = 1 to <i>m</i>). Design a greedy algorithm to find the way to carry the maximum number of boxes.', 'Xe tải chở tối đa w tấn, có m thùng nặng w_i. Thiết kế thuật toán tham lam chở được nhiều thùng nhất.')],
       solution: () => [
         L([
-          '<b>Tiêu chí tham lam</b>: luôn chọn thùng <b>nhẹ nhất</b> còn lại (để dành tải cho nhiều thùng nhất).',
+          'Áp dụng cấu trúc tham lam tổng quát (slide 6): <b>tập ứng viên</b> C = m thùng; <b>lời giải</b> S = tập thùng được chở; <b>choose(C)</b> = thùng nhẹ nhất còn lại; <b>S ∪ {x} có thể là lời giải</b> ⇔ tổng trọng lượng ≤ w.',
+          '<b>Tiêu chí tham lam</b>: luôn chọn thùng <b>nhẹ nhất</b> còn lại (để dành tải cho nhiều thùng nhất). Thử tiêu chí khác: chọn thùng nặng nhất trước ⇒ ở ví dụ dưới chỉ chở được 8 + 7 = 15 tấn là 2 thùng, trong khi chọn nhẹ nhất trước chở được 4 thùng ⇒ loại.',
           'Sắp các thùng tăng dần theo trọng lượng, lần lượt chất lên đến khi thùng tiếp theo làm vượt tải thì dừng.',
         ]),
+        CODE(`greedy(C)                              // cấu trúc tổng quát — slide 6
+begin
+  S = ∅
+  while (C ≠ ∅ and S chưa là lời giải) do
+     x = choose(C) ; C = C − {x}        // x = thùng nhẹ nhất còn lại
+     if (S ∪ {x} có thể là lời giải) then S = S ∪ {x}
+  endwhile
+  return S
+end`, 'Sơ đồ tham lam của slide'),
         CODE(`function MaxBoxes(w[1..m], W)
   sắp w[1..m] tăng dần                   // O(m log m)
   tong ← 0 ; dem ← 0
@@ -278,7 +313,13 @@ return A`),
   return dem                             // tổng O(m log m)`),
         P('<b>Ví dụ</b>: W = 15 tấn, 6 thùng nặng 5, 3, 8, 2, 7, 4 tấn.'),
         ...bTruck([5, 3, 8, 2, 7, 4], 15),
-        TIP('Tính đúng (lập luận hoán đổi): giả sử phương án tối ưu O chở k thùng nhưng không chứa thùng nhẹ nhất t. Thay một thùng bất kỳ trong O bằng t thì tổng tải không tăng, vẫn k thùng ⇒ có phương án tối ưu chứa t. Lặp lại cho bài toán còn lại ⇒ tham lam cho số thùng lớn nhất.'),
+        PART('Chứng minh tối ưu (2 tính chất — slide 6)', [
+          L([
+            '<b>Tính chất lựa chọn tham lam</b>: luôn có một phương án tối ưu chứa thùng nhẹ nhất t. Giả sử phương án tối ưu O chở k thùng nhưng không chứa t: thay một thùng bất kỳ trong O bằng t thì tổng tải không tăng, vẫn k thùng ⇒ phương án mới cũng tối ưu và chứa t.',
+            '<b>Tính chất cấu trúc con tối ưu</b>: nếu S tối ưu và chứa t thì S − {t} là phương án tối ưu của bài toán con: các thùng còn lại, tải trọng w − w<sub>t</sub>.',
+            'Theo slide, thuật toán thỏa 2 tính chất trên thì cho lời giải tối ưu.',
+          ]),
+        ]),
       ],
     },
     {
@@ -287,27 +328,33 @@ return A`),
       topic: 'Quay lui — sinh chuỗi a, b, c, d',
       prompt: [EN('We want to generate all the strings containing four letters <i>a, b, c, d</i>.<br/>a) Analyse 4 steps for a backtracking algorithm to generate all the strings of length <i>n</i> (<i>n</i> &gt; 0).<br/>b) Design that backtracking algorithm.', 'a) Phân tích 4 bước của thuật toán quay lui sinh mọi chuỗi độ dài n từ 4 chữ a, b, c, d. b) Thiết kế thuật toán đó.')],
       solution: () => [
-        PART('a) Phân tích 4 bước', [
+        PART('a) Phân tích 4 bước (các bước thiết kế quay lui — slide 7)', [
           OL([
-            '<b>Biểu diễn nghiệm</b>: chuỗi độ dài n là vector x = (x₁, x₂, …, xₙ), x<sub>i</sub> là ký tự ở vị trí i.',
-            '<b>Tập ứng cử viên</b>: S<sub>i</sub> = {a, b, c, d} cho mọi vị trí i = 1..n.',
-            '<b>Điều kiện chấp nhận</b>: không có ràng buộc ⇒ mọi ký tự c ∈ S<sub>i</sub> đều được nhận cho x<sub>i</sub>.',
-            '<b>Ghi nhận nghiệm / quay lui</b>: nếu i = n thì in chuỗi x₁x₂…xₙ; ngược lại gọi Try(i + 1). Sau khi thử xong một ký tự, vòng for chuyển sang ký tự kế tiếp (quay lui tự nhiên, không có mảng trạng thái cần khôi phục).',
+            '<b>Biểu diễn nghiệm</b>: mỗi chuỗi độ dài n là một vector s = (s₁, s₂, …, sₙ), s<sub>k</sub> là chữ cái ở vị trí k.',
+            '<b>Các tập A₁, A₂, …, Aₙ và thứ tự xét</b>: A<sub>k</sub> = {a, b, c, d} với mọi k; các phần tử được xét theo thứ tự a, b, c, d.',
+            '<b>Điều kiện tiếp tục</b>: mọi nghiệm bộ phận đều hứa hẹn (promising) — không có ràng buộc, nên không cần hàm promising (giống bài Binary string của slide).',
+            '<b>Tiêu chí nghiệm cuối cùng</b>: k = n (đã chọn đủ n chữ cái; trong thuật toán: gọi tới k = n + 1 thì in).',
           ]),
         ], '2'),
         PART('b) Thuật toán', [
-          CODE(`char T[4] = {'a', 'b', 'c', 'd'};
-procedure Try(i)
-  for k ← 0 to 3 do
-    x[i] ← T[k]
-    if i = n then Print(x[1..n])
-    else Try(i + 1)
-
-// Chương trình chính
-read(n) ; Try(1)`),
+          CODE(`string(k)
+begin
+   if (k = n+1) then print(s[1..n])
+   else
+      for each c in {a, b, c, d} do     // theo thứ tự a, b, c, d
+         s[k] = c
+         string(k+1)
+      endfor
+   endif
+end
+// Gọi: string(1)`, 'Thuật toán quay lui sinh chuỗi (viết theo mẫu binary-string(k) của slide 7)'),
           P('Minh họa n = 2 (cây không gian trạng thái):'),
           ...bStrings(['a', 'b', 'c', 'd'], 2, { showCode: false }),
-          TIP('Số chuỗi 4ⁿ, cây có 1 + 4 + 4² + … + 4ⁿ = (4<sup>n+1</sup> − 1)/3 nút ⇒ độ phức tạp O(n·4ⁿ) (tính cả việc in).'),
+          PART('Phân tích thuật toán (làm như slide Binary string)', [
+            F('C(n) = c nếu n = 0;  C(n) = 4C(n − 1) + d nếu n &gt; 0'),
+            F('C(n) = 4ⁿc + d(4ⁿ − 1)/3 ⇒ C(n) = O(4ⁿ)'),
+            P('Thuật toán là tối ưu vì có đúng 4ⁿ chuỗi độ dài n cần sinh ra (nếu tính cả việc in mỗi chuỗi O(n) thì O(n·4ⁿ)).'),
+          ]),
         ], '2'),
       ],
     },
@@ -477,21 +524,31 @@ return x`),
       const four = binaryTree(4, ['0', '1'], rule).sols;
       return [
         PART('a) Bốn bước', [
-          OL([
-            'Nghiệm: x = (x₁, …, xₙ), x<sub>i</sub> ∈ {0, 1}.',
-            'Ứng cử viên: S<sub>i</sub> = {0, 1}.',
-            'Chấp nhận x<sub>i</sub> = j nếu <b>không</b> (j = 1 và x<sub>i−1</sub> = 1) — tức không tạo 2 số 1 liền nhau.',
-            'i = n ⇒ in dãy; ngược lại Try(i + 1).',
-          ]),
+          SL_BT(
+            'mỗi dãy là vector s = (s₁, s₂, …, sₙ), s<sub>k</sub> ∈ {0, 1}.',
+            'A<sub>k</sub> = {0, 1} với mọi k, xét tăng dần (0 trước, 1 sau).',
+            'nghiệm bộ phận (s₁, …, s<sub>k</sub>) hứa hẹn nếu <b>không</b> (s<sub>k</sub> = 1 và s<sub>k−1</sub> = 1) — không tạo 2 số 1 liền nhau.',
+            'k = n.',
+          ),
         ], '1'),
         PART('b) Thuật toán', [
-          CODE(`procedure Try(i)                       // quy ước x[0] = 0
-  for j ← 0 to 1 do
-    if not (j = 1 and x[i − 1] = 1) then
-      x[i] ← j
-      if i = n then Print(x[1..n])
-      else Try(i + 1)
-// Gọi: x[0] ← 0 ; Try(1)`),
+          CODE(`binary-string(k)                       // theo mẫu slide 7, quy ước s[0] = 0
+begin
+   if (k = n+1) then print(s[1..n])
+   else
+      for i from 0 to 1 do
+         s[k] = i
+         if (promising(s[1..k])) then binary-string(k+1) endif
+      endfor
+   endif
+end
+
+promising(s[1..k])
+begin
+   if (s[k] = 1 and s[k−1] = 1) then return false endif
+   return true
+end
+// Gọi: s[0] = 0 ; binary-string(1)`),
         ], '1'),
         PART('c) Cây trạng thái n = 3', [...bStrings(['0', '1'], 3, { rule, showCode: false }), TIP(`Với n = 4 có <b>${four.length}</b> dãy: ${four.join(', ')}. Số dãy theo n = 1, 2, 3, 4, 5 là 2, 3, 5, 8, 13 (dãy Fibonacci).`)], '2'),
       ];
@@ -648,12 +705,12 @@ const E4 = exam('de4', 'Đề 4', 'Chứng minh Θ & sắp xếp hàm · Đếm 
     prompt: [EN('Use backtracking to list all subsets of <i>k</i> elements of the set {1, 2, …, <i>n</i>}.<br/>a) Analyse the 4 steps.<br/>b) Write the algorithm.<br/>c) Draw the state space tree for <i>n</i> = 5, <i>k</i> = 3.', 'Liệt kê các tập con k phần tử của {1..n}: a) 4 bước, b) thuật toán, c) cây với n = 5, k = 3.')],
     solution: () => [
       PART('a) Bốn bước', [
-        OL([
-          'Nghiệm: x = (x₁, …, x<sub>k</sub>) với 1 ≤ x₁ &lt; x₂ &lt; … &lt; x<sub>k</sub> ≤ n (sắp tăng để không trùng tập).',
-          'Ứng cử viên: x<sub>i</sub> ∈ [x<sub>i−1</sub> + 1, n − k + i] (quy ước x₀ = 0). Cận trên n − k + i bảo đảm còn đủ chỗ cho k − i phần tử sau.',
-          'Chấp nhận: mọi giá trị trong khoảng trên (ràng buộc đã nằm trong cận).',
-          'i = k ⇒ in tập; ngược lại Try(i + 1).',
-        ]),
+        SL_BT(
+          'mỗi tập con là vector s = (s₁, …, s<sub>k</sub>) với 1 ≤ s₁ &lt; s₂ &lt; … &lt; s<sub>k</sub> ≤ n (sắp tăng để không trùng tập).',
+          'A<sub>i</sub> = {s<sub>i−1</sub> + 1, …, n − k + i} (quy ước s₀ = 0), xét tăng dần. Cận trên n − k + i bảo đảm còn đủ chỗ cho k − i phần tử sau.',
+          'mọi giá trị trong A<sub>i</sub> đều hứa hẹn (ràng buộc đã nằm trong cận).',
+          'đã chọn đủ k phần tử (i = k).',
+        ),
       ], '1'),
       PART('b, c) Thuật toán và cây', bKSubsets(5, 3), '3'),
     ],
@@ -739,12 +796,12 @@ return dem`),
     prompt: [EN('A maze is given as a 5×5 matrix (0: free cell, 1: wall). Present a backtracking algorithm to find a path from S (1,1) to E (5,5), moving Down, Right, Up, Left. Trace the algorithm.', 'Mê cung 5×5 (0: đường, 1: tường). Trình bày thuật toán quay lui tìm đường từ S (1,1) đến E (5,5) theo thứ tự Xuống, Phải, Lên, Trái và thực hiện thuật toán.'), { t: 'maze', ...MAZE3 }],
     solution: () => [
       PART('Phân tích 4 bước', [
-        OL([
-          'Nghiệm: dãy ô (c₁, c₂, …, c<sub>k</sub>) với c₁ = S, c<sub>k</sub> = E, hai ô liên tiếp kề nhau.',
-          'Ứng cử viên của bước tiếp theo: 4 ô kề (Xuống, Phải, Lên, Trái).',
-          'Chấp nhận: ô nằm trong bảng, không phải tường, chưa đi qua (mảng danhDau).',
-          'Đến E ⇒ ghi nhận đường đi; ngõ cụt ⇒ bỏ ô khỏi đường (quay lui).',
-        ]),
+        SL_BT(
+          'đường đi là dãy ô s = (s₁, s₂, …, s<sub>m</sub>) với s₁ = S, s<sub>m</sub> = E, hai ô liên tiếp kề nhau.',
+          'A<sub>k</sub> = 4 ô kề của s<sub>k−1</sub>, xét theo thứ tự Xuống, Phải, Lên, Trái.',
+          's<sub>k</sub> nằm trong bảng, là ô trống (không phải tường) và chưa đi qua (s<sub>k</sub> ≠ s<sub>i</sub>, i &lt; k).',
+          's<sub>k</sub> = E (ô đích). Ngõ cụt ⇒ bỏ ô khỏi đường (quay lui).',
+        ),
       ], '1'),
       PART('Thuật toán và thực hiện', bMaze(MAZE3.grid, MAZE3.start, MAZE3.end), '3'),
     ],
@@ -937,7 +994,7 @@ const E7 = exam('de7', 'Đề 7', 'Tìm kiếm tuần tự & O/Ω/Θ · Palindro
   },
 ]);
 
-const E8 = exam('de8', 'Đề 8', 'Vòng lặp Σi² · C(n,k) đệ quy → QHĐ · Ba lô thuê xe · 5 hậu', [
+const E8 = exam('de8', 'Đề 8', 'Vòng lặp Σi² · C(n,k) đệ quy → QHĐ · Ba lô từng phần · 5 hậu', [
   {
     no: 1,
     points: 2,
@@ -990,7 +1047,7 @@ return x`),
   {
     no: 3,
     points: 2,
-    topic: 'Tham lam — ba lô (thuê xe)',
+    topic: 'Tham lam — ba lô từng phần',
     prompt: [
       EN('A rented truck can carry at most W = 60 kg. Goods can be divided. Apply the greedy method to choose goods with maximum total value.', 'Xe thuê chở tối đa 60 kg, hàng chia nhỏ được. Áp dụng tham lam chọn hàng có tổng giá trị lớn nhất.'),
       TB(['Goods', 'G1', 'G2', 'G3', 'G4', 'G5'], [['Weight (kg)', '10', '20', '30', '15', '25'], ['Value (thousand)', '50', '140', '120', '90', '100']], { center: true }),
@@ -1031,7 +1088,8 @@ return x`),
             'cheo1[i + j] (2..16): đường chéo phụ (i + j không đổi); cheo2[i − j + 8] (1..15): đường chéo chính (i − j không đổi).',
             'Đặt hậu (i, j) khi cả 3 còn trống, đánh dấu false; quay lui trả lại true.',
           ]),
-          ...q.blocks.slice(0, 2),
+          CODE(QUEENS_ARRAY_CODE, 'Thuật toán quay lui 8 hậu dùng 3 mảng logic (n = 8)'),
+          q.blocks[1],
         ], '2'),
         PART('b) Thực hiện với n = 5', [...q.blocks.slice(2), { t: 'board', n: 5, cols: q.r.sols[0], title: `Nghiệm đầu tiên x = (${q.r.sols[0].join(', ')})` }], '2'),
       ];
@@ -1039,8 +1097,637 @@ return x`),
   },
 ]);
 
+// ---------------------------------------------------------------------
+// LÝ THUYẾT THEO SLIDE — chèn đầu lời giải mỗi câu của Đề 1..8
+// ---------------------------------------------------------------------
+const BT_IDEA = [
+  P('Quay lui (slide 7): xây nghiệm <b>từng thành phần</b>; duyệt theo chiều sâu trên cây không gian trạng thái; nghiệm bộ phận không hứa hẹn thì cắt bỏ; nếu mọi giá trị của thành phần k đều không hứa hẹn thì <b>quay lui</b> về thành phần k − 1.'),
+  CODE(BT_TEMPLATE, 'Cấu trúc quay lui tổng quát (slide 7)'),
+];
+const map = (html) => P(`<b>Áp dụng:</b> ${html}`);
+const THEORY = {
+  de1: {
+    1: [SL_RULES, SL_ASYM],
+    2: [SL_REC],
+    3: [SL_GREEDY, map('ứng viên = các cạnh; choose = cạnh có trọng số nhỏ nhất còn lại; S ∪ {x} có thể là lời giải ⇔ cạnh x không tạo chu trình; dừng khi đủ |V| − 1 cạnh.')],
+    4: [...SL_DC, map('Chia: phân hoạch quanh chốt; Trị: QuickSort 2 đoạn con; Kết hợp: không cần làm gì.')],
+  },
+  de2: {
+    1: [SL_RULES, SL_ASYM],
+    2: [SL_REC, P('Chú ý: xⁿ = x·xⁿ⁻¹ là đệ quy đơn (slide 3) cần n phép nhân; chia đôi số mũ giảm còn Θ(log n).')],
+    3: [SL_DP_NOTE, SL_DP, map('c[i][j] = độ dài LCS của X[1..i] và Y[1..j]; c[i][j] = c[i−1][j−1] + 1 nếu x<sub>i</sub> = y<sub>j</sub>, ngược lại max(c[i−1][j], c[i][j−1]).')],
+    4: BT_IDEA,
+  },
+  de3: {
+    1: [SL_CASES],
+    2: [SL_REC],
+    3: [SL_GREEDY, map('ứng viên = các cây (ban đầu mỗi ký tự là 1 cây); choose = 2 cây có tần suất nhỏ nhất; ghép thành 1 cây mới.'), WARN('Mã Huffman có trong danh sách ôn tập (ảnh 6) nhưng <b>không có trong slide 6</b> — nên hỏi lại giảng viên.')],
+    4: [...SL_DC, map('Chia mỗi ma trận thành 4 khối n/2 × n/2; Trị: nhân các khối đệ quy (7 tích với Strassen); Kết hợp: cộng/trừ các khối.')],
+  },
+  de4: {
+    1: [SL_ASYM],
+    2: [SL_REC, SL_DC[0]],
+    3: [SL_DP_NOTE, SL_DP, map('m[i][j] = số phép nhân ít nhất để tính A<sub>i</sub>…A<sub>j</sub>; m[i][i] = 0; m[i][j] = min<sub>i≤k&lt;j</sub>(m[i][k] + m[k+1][j] + p<sub>i−1</sub>p<sub>k</sub>p<sub>j</sub>).')],
+    4: BT_IDEA,
+  },
+  de5: {
+    1: [SL_RULES],
+    2: [SL_REC],
+    3: [SL_GREEDY, map('choose = đỉnh chưa xét có nhãn d nhỏ nhất; đưa vào tập S rồi cập nhật nhãn các đỉnh kề.')],
+    4: BT_IDEA,
+  },
+  de6: {
+    1: [SL_CASES, SL_ASYM],
+    2: [SL_REC, P('Slide 3: số lần chuyển đĩa C(1) = 1, C(n) = 2C(n − 1) + 1 ⇒ C(n) = 2ⁿ − 1.')],
+    3: [SL_GREEDY, map('choose = tờ tiền mệnh giá lớn nhất không vượt quá số tiền còn lại.'), SL_GREEDY_PROOF],
+    4: SL_DC,
+  },
+  de7: {
+    1: [SL_CASES, P('Slide 2 (tìm kiếm tuần tự): với q là xác suất x có trong danh sách, C<sub>avg</sub>(n) = (1 − q)n + q(n + 1)/2; q = 1 ⇒ (n + 1)/2.')],
+    2: [SL_REC],
+    3: [SL_DP_NOTE, SL_DP, map('C[i][j] = C(i, j); C[i][0] = C[i][i] = 1; C[i][j] = C[i−1][j−1] + C[i−1][j] — tam giác Pascal, tính từ dưới lên (bottom-up).')],
+    4: SL_DC,
+  },
+  de8: {
+    1: [SL_RULES, SL_ASYM],
+    2: [SL_REC, P('Slide 5: tính C(k, n) bằng chia để trị thì nhiều C(i, j) bị tính lặp ⇒ độ phức tạp cao ⇒ dùng QHĐ lưu bảng.')],
+    3: [
+      SL_GREEDY,
+      P('Slide 6 thử 3 tiêu chí rồi chọn tiêu chí tốt nhất:'),
+      bGreedyCriteria([{ name: 'G1', w: 10, v: 50 }, { name: 'G2', w: 20, v: 140 }, { name: 'G3', w: 30, v: 120 }, { name: 'G4', w: 15, v: 90 }, { name: 'G5', w: 25, v: 100 }], 60, { unitW: ' kg' }),
+    ],
+    4: BT_IDEA,
+  },
+};
+function withTheory(ex) {
+  const th = THEORY[ex.id];
+  if (!th) return ex;
+  ex.questions.forEach((q) => {
+    if (!th[q.no]) return;
+    const orig = q.solution;
+    q.solution = () => [PART('📘 Lý thuyết theo slide', th[q.no]), ...orig()];
+  });
+  return ex;
+}
+[E1, E2, E3, E4, E5, E6, E7, E8].forEach(withTheory);
+
+// ---------------------------------------------------------------------
+// ĐỀ 9..13 — CÁC DẠNG CÒN THIẾU (theo slide)
+// ---------------------------------------------------------------------
+const theory = (...blocks) => PART('📘 Lý thuyết theo slide', blocks);
+
+// Thuê xe: thử 3 tiêu chí tham lam như slide 6
+function rentalBy(jobs, key) {
+  const order = jobs.slice().sort(key);
+  const chosen = [];
+  for (const j of order) if (chosen.every((c) => j.s >= c.f || j.f <= c.s)) chosen.push(j);
+  return { order, chosen };
+}
+const RENT = [
+  { name: 'K1', s: 0, f: 10 },
+  { name: 'K2', s: 1, f: 4 },
+  { name: 'K3', s: 4, f: 7 },
+  { name: 'K4', s: 6, f: 8 },
+  { name: 'K5', s: 7, f: 10 },
+  { name: 'K6', s: 10, f: 12 },
+  { name: 'K7', s: 11, f: 13 },
+];
+const NS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const E9 = exam('de9', 'Đề 9', 'Bubble sort 3 trường hợp · Fibonacci đệ quy · Thuê xe · Max–Min chia để trị', [
+  {
+    no: 1,
+    points: 2,
+    topic: 'Độ phức tạp — 3 trường hợp',
+    prompt: [
+      EN('Given the Bubble sort algorithm:'),
+      CODE(`for i = 1 to n − 1 do
+   for j = n downto i + 1 do
+      if a[j] < a[j − 1] then
+         swap(a[j], a[j − 1])`),
+      EN('Evaluate the running time of the algorithm in three cases (best, worst, average): count the comparisons and the swaps.', 'Đánh giá thời gian chạy trong 3 trường hợp (tốt nhất, xấu nhất, trung bình): đếm số phép so sánh và số phép đổi chỗ.'),
+    ],
+    solution: () => [
+      theory(SL_RULES, SL_CASES),
+      PART('Số phép so sánh', [
+        P('Vòng j chạy n − i lần cho mỗi i và luôn so sánh, không phụ thuộc dữ liệu:'),
+        F('C(n) = Σ<sub>i=1..n−1</sub> (n − i) = (n − 1) + … + 1 = n(n − 1)/2 — như nhau trong cả 3 trường hợp'),
+      ]),
+      PART('Số phép đổi chỗ', [
+        L([
+          '<b>Tốt nhất</b> (mảng đã tăng dần): điều kiện luôn sai ⇒ <b>0</b> phép đổi chỗ.',
+          '<b>Xấu nhất</b> (mảng giảm dần): mọi phép so sánh đều dẫn tới đổi chỗ ⇒ <b>n(n − 1)/2</b>.',
+          '<b>Trung bình</b> (các hoán vị đồng xác suất): mỗi cặp (i, j) bị nghịch thế với xác suất 1/2, mỗi lần đổi chỗ khử đúng 1 nghịch thế ⇒ <b>n(n − 1)/4</b>.',
+        ]),
+        TB(
+          ['n', ...NS.map(String)],
+          [
+            ['So sánh', ...NS.map((n) => String(bubbleCount([...Array(n).keys()]).comps))],
+            ['Đổi chỗ (mảng tăng)', ...NS.map((n) => String(bubbleCount([...Array(n).keys()]).swaps))],
+            ['Đổi chỗ (mảng giảm)', ...NS.map((n) => String(bubbleCount([...Array(n).keys()].reverse()).swaps))],
+          ],
+          { center: true, caption: 'Đếm thực nghiệm bằng cách chạy thuật toán' },
+        ),
+      ]),
+      ANS('Tốt nhất: n(n−1)/2 so sánh + 0 đổi chỗ; xấu nhất: n(n−1)/2 + n(n−1)/2; trung bình: n(n−1)/2 + n(n−1)/4. Cả 3 trường hợp đều <b>Θ(n²)</b>.'),
+    ],
+  },
+  {
+    no: 2,
+    points: 2,
+    topic: 'Đệ quy nhiều nhánh (multiple recursion)',
+    prompt: [EN('The Fibonacci sequence is defined by F₀ = F₁ = 1, Fₙ = Fₙ₋₁ + Fₙ₋₂. Write the recursive algorithm, count the number of calls when computing F(n) and evaluate its complexity. Then give a non-recursive algorithm.', 'Dãy Fibonacci F₀ = F₁ = 1, Fₙ = Fₙ₋₁ + Fₙ₋₂. Viết thuật toán đệ quy, đếm số lời gọi khi tính F(n), đánh giá độ phức tạp. Viết thuật toán không đệ quy.')],
+    solution: () => {
+      const calls = (n) => (n <= 1 ? 1 : 1 + calls(n - 1) + calls(n - 2));
+      const fib = (n) => (n <= 1 ? 1 : fib(n - 1) + fib(n - 2));
+      const N0 = [0, ...NS];
+      return [
+        theory(SL_REC, P('Slide 3: Fibonacci là ví dụ <b>đệ quy nhiều nhánh</b> — một lời gọi sinh ra 2 lời gọi đệ quy.')),
+        CODE(`function fib(n)                       // slide 3
+begin
+   if ((n = 0) or (n = 1)) then fib = 1
+   else fib = fib(n−1) + fib(n−2)
+   endif
+end`),
+        F('Số lời gọi: G(0) = G(1) = 1;  G(n) = 1 + G(n − 1) + G(n − 2)  ⇒  G(n) = 2F(n) − 1'),
+        TB(['n', ...N0.map(String)], [['F(n)', ...N0.map((n) => String(fib(n)))], ['Số lời gọi G(n)', ...N0.map((n) => String(calls(n)))]], { center: true }),
+        L([
+          'Chặn trên: G(n) ≤ 2G(n − 1) + 1 ⇒ G(n) = O(2ⁿ).',
+          'Chặn dưới: G(n) ≥ 2G(n − 2) ⇒ G(n) ≥ 2<sup>n/2</sup> = Ω(√2ⁿ).',
+          'Chính xác: G(n) = 2F(n) − 1 = Θ(φⁿ), φ = (1 + √5)/2 ≈ 1.618 — <b>hàm mũ</b>, vì các F(i) bị tính lặp lại rất nhiều lần.',
+        ]),
+        CODE(`function fibLap(n)                    // khử đệ quy: Θ(n)
+begin
+   a = 1 ; b = 1                       // a = F(i−1), b = F(i)
+   for i from 2 to n do
+      c = a + b ; a = b ; b = c
+   endfor
+   return b
+end`, 'Thuật toán không đệ quy'),
+        ANS('Đệ quy: Θ(φⁿ) lời gọi (hàm mũ); bản lặp: Θ(n) phép cộng, bộ nhớ O(1).'),
+      ];
+    },
+  },
+  {
+    no: 3,
+    points: 2,
+    topic: 'Tham lam — thuê xe (Car rental)',
+    prompt: [
+      EN('There is one car and 7 customers requesting to rent it. Each request has a start time and a finish time (hours). Design a greedy algorithm to serve the largest number of customers. Show that the criteria "shortest rental duration" and "earliest start time" are not optimal.', 'Một xe, 7 khách đặt thuê (giờ bắt đầu, giờ kết thúc). Thiết kế thuật toán tham lam phục vụ nhiều khách nhất. Chỉ ra tiêu chí "thời gian thuê ngắn nhất" và "bắt đầu sớm nhất" không tối ưu.'),
+      TB(['Customer', ...RENT.map((j) => j.name)], [['Start s', ...RENT.map((j) => String(j.s))], ['Finish f', ...RENT.map((j) => String(j.f))]], { center: true }),
+    ],
+    solution: () => {
+      const c1 = rentalBy(RENT, (a, b) => a.f - a.s - (b.f - b.s));
+      const c2 = rentalBy(RENT, (a, b) => a.s - b.s);
+      const c3 = rentalBy(RENT, (a, b) => a.f - b.f);
+      const row = (name, r, best) => [name, r.order.map((j) => j.name).join(', '), r.chosen.map((j) => j.name).join(', '), best ? `<b>${r.chosen.length}</b>` : String(r.chosen.length)];
+      return [
+        theory(SL_GREEDY, map('C = các yêu cầu thuê; S ∪ {x} có thể là lời giải ⇔ x không trùng thời gian với yêu cầu nào trong S (bắt đầu sau khi yêu cầu trước kết thúc).')),
+        PART('So sánh 3 tiêu chí (slide 6: Test 1, 2, 3)', [
+          TB(['Tiêu chí', 'Thứ tự xét', 'Khách được chọn', 'Số khách'], [row('Test 1: thời gian thuê ngắn nhất', c1), row('Test 2: bắt đầu sớm nhất', c2), row('Test 3: kết thúc sớm nhất', c3, true)]),
+          P(`⇒ Test 1 và Test 2 chỉ phục vụ ${c1.chosen.length} và ${c2.chosen.length} khách, trong khi có cách phục vụ ${c3.chosen.length} khách ⇒ hai tiêu chí này <b>không tối ưu</b>. Chọn tiêu chí <b>kết thúc sớm nhất</b>.`),
+        ]),
+        CODE(`rental-car(C)                          // slide 6
+begin
+   n = length(C)
+   sắp C tăng dần theo giờ kết thúc: f(a1) ≤ f(a2) ≤ ... ≤ f(an)
+   S = {a1} ; i = 1
+   for j from 2 to n do
+      if (f(ai) ≤ s(aj)) then S = S ∪ {aj} ; i = j endif
+   endfor
+   return S
+end`, 'Thuật toán thuê xe'),
+        ...bActivity(RENT),
+        L([
+          'Độ phức tạp: sắp xếp O(n log n) + duyệt O(n) ⇒ <b>O(n log n)</b>.',
+          'Tối ưu (slide 6): gọi S = {x₁, …, x<sub>p</sub>} là lời giải tham lam, G = {y₁, …, y<sub>q</sub>} tối ưu (q ≥ p), cả hai sắp theo giờ kết thúc. Tại vị trí k đầu tiên x<sub>k</sub> ≠ y<sub>k</sub>: f(x<sub>k</sub>) ≤ f(y<sub>k</sub>) ≤ s(y<sub>k+1</sub>) nên thay y<sub>k</sub> bằng x<sub>k</sub> vẫn hợp lệ. Lặp lại ⇒ G biến thành S với cùng số phần tử ⇒ p = q.',
+        ]),
+      ];
+    },
+  },
+  {
+    no: 4,
+    points: 4,
+    topic: 'Chia để trị — tìm max và min',
+    prompt: [EN('a) Present the divide-and-conquer algorithm to find the maximum and minimum values of a list A[1..n].<br/>b) Apply it to A = [8, 3, 12, 5, 9, 1, 7, 10] and draw the recursion tree.<br/>c) Count the number of comparisons C(n) (n is a power of 2) and compare with the brute force algorithm.', 'a) Trình bày thuật toán chia để trị tìm max, min của A[1..n]. b) Áp dụng cho A = [8, 3, 12, 5, 9, 1, 7, 10], vẽ cây đệ quy. c) Đếm số phép so sánh C(n) (n là lũy thừa của 2), so sánh với thuật toán duyệt thường.')],
+    solution: () => [
+      theory(...SL_DC),
+      PART('a) Thiết kế', [
+        L(['<b>Chia</b>: chia mảng thành 2 nửa.', '<b>Trị</b>: tìm (max, min) của mỗi nửa bằng đệ quy; đoạn ≤ 2 phần tử thì so sánh trực tiếp.', '<b>Kết hợp</b>: max = max(max1, max2), min = min(min1, min2) — 2 phép so sánh.']),
+        CODE(`maxmin(A, n)                          // thuật toán duyệt thường (slide 4)
+begin
+   max = A[1] ; min = A[1]
+   for i from 2 to n
+      if (A[i] > max) then max = A[i] endif
+      if (A[i] < min) then min = A[i] endif
+   endfor
+   return (max, min)                   // 2(n − 1) phép so sánh
+end`, 'So sánh: duyệt thường'),
+      ], '1'),
+      PART('b) Thực hiện', bMaxMin([8, 3, 12, 5, 9, 1, 7, 10]), '1.5'),
+      PART('c) Số phép so sánh', [
+        F('C(2) = 1;  C(n) = 2C(n/2) + 2'),
+        F('C(n) = 2C(n/2) + 2 = 2²C(n/4) + 2² + 2 = … = 2<sup>i</sup>C(n/2<sup>i</sup>) + Σ<sub>k=1..i</sub> 2<sup>k</sup>'),
+        F('Với 2<sup>i</sup> = n/2: C(n) = (n/2)·1 + (n − 2) = <b>3n/2 − 2</b>'),
+        TB(['n', '2', '4', '8', '16', '32'], [['Chia để trị 3n/2 − 2', '1', '4', '10', '22', '46'], ['Duyệt thường 2(n − 1)', '2', '6', '14', '30', '62']], { center: true }),
+        ANS('C(n) = 3n/2 − 2 = Θ(n), chỉ bằng khoảng <b>75%</b> số phép so sánh của thuật toán duyệt thường (slide 4).'),
+      ], '1.5'),
+    ],
+  },
+]);
+
+const E10 = exam('de10', 'Đề 10', 'Giải hệ thức truy hồi · Đệ quy tương hỗ chẵn/lẻ · Prim · Hoán vị', [
+  {
+    no: 1,
+    points: 2,
+    topic: 'Hệ thức truy hồi',
+    prompt: [EN('Solve the following recurrences:<br/>a) T(1) = 0, T(n) = 2T(n/2) + n (merge sort, n = 2<sup>k</sup>).<br/>b) T(0) = 1, T(1) = 4, T(n) = 5T(n − 1) − 6T(n − 2) for n ≥ 2.', 'Giải các hệ thức truy hồi: a) T(1) = 0, T(n) = 2T(n/2) + n (MergeSort, n = 2^k). b) T(0) = 1, T(1) = 4, T(n) = 5T(n−1) − 6T(n−2).')],
+    solution: () => {
+      const tb = (n) => (n === 0 ? 1 : n === 1 ? 4 : 5 * tb(n - 1) - 6 * tb(n - 2));
+      const ta = (n) => (n === 1 ? 0 : 2 * ta(n / 2) + n);
+      const P2 = [1, 2, 4, 8, 16, 32];
+      const N7 = [0, 1, 2, 3, 4, 5, 6];
+      return [
+        theory(P('Slide 2: hệ thức truy hồi bậc 1 (thế liên tiếp), hệ thức tuyến tính thuần nhất bậc 2 (phương trình đặc trưng), hệ thức chia để trị (MergeSort).')),
+        PART('a) Thế liên tiếp', [
+          F('T(n) = 2T(n/2) + n = 2²T(n/4) + 2n = 2³T(n/8) + 3n = … = 2<sup>k</sup>T(n/2<sup>k</sup>) + k·n'),
+          F('n = 2<sup>k</sup> ⇒ T(n) = n·T(1) + n·log₂n = <b>n log₂n</b>'),
+          TB(['n', ...P2.map(String)], [['T(n) theo hệ thức', ...P2.map((n) => String(ta(n)))], ['n log₂n', ...P2.map((n) => String(n * Math.log2(n)))]], { center: true }),
+          ANS('T(n) = n log₂n = Θ(n log n).'),
+        ], '1'),
+        PART('b) Phương trình đặc trưng', [
+          L(['Phương trình đặc trưng: r² − 5r + 6 = 0 ⇒ r₁ = 2, r₂ = 3.', 'Nghiệm tổng quát: T(n) = a·2ⁿ + b·3ⁿ.', 'T(0) = a + b = 1; T(1) = 2a + 3b = 4 ⇒ b = 2, a = −1.']),
+          F('T(n) = 2·3ⁿ − 2ⁿ'),
+          TB(['n', ...N7.map(String)], [['Theo hệ thức', ...N7.map((n) => String(tb(n)))], ['2·3ⁿ − 2ⁿ', ...N7.map((n) => String(2 * 3 ** n - 2 ** n))]], { center: true }),
+          ANS('T(n) = 2·3ⁿ − 2ⁿ = Θ(3ⁿ).'),
+        ], '1'),
+      ];
+    },
+  },
+  {
+    no: 2,
+    points: 2,
+    topic: 'Đệ quy tương hỗ (mutual recursion)',
+    prompt: [EN('Using mutual recursion, write two functions even(n) and odd(n) that check whether a natural number n is even or odd. Trace even(3), evaluate the number of calls and remove the recursion.', 'Dùng đệ quy tương hỗ viết hai hàm even(n), odd(n) kiểm tra n chẵn/lẻ. Thực hiện even(3), đánh giá số lời gọi và khử đệ quy.')],
+    solution: () => [
+      theory(SL_REC, P('Slide 3: các định nghĩa gọi là <b>đệ quy tương hỗ</b> nếu chúng phụ thuộc lẫn nhau.')),
+      F('even(n) = true nếu n = 0, ngược lại odd(n − 1);   odd(n) = false nếu n = 0, ngược lại even(n − 1)'),
+      CODE(`function even(n)                   function odd(n)
+begin                              begin
+   if (n = 0) then even = true        if (n = 0) then odd = false
+   else even = odd(n − 1)             else odd = even(n − 1)
+   endif                              endif
+end                                end`, 'Thuật toán (slide 3)'),
+      P('even(3) → odd(2) → even(1) → odd(0) = <b>false</b> ⇒ 3 không chẵn.'),
+      L(['Mỗi lời gọi giảm n đi 1 (đơn điệu) tới 0 ⇒ luôn dừng.', 'Số lời gọi: C(0) = 1, C(n) = C(n − 1) + 1 ⇒ C(n) = n + 1 ⇒ <b>Θ(n)</b>, bộ nhớ ngăn xếp Θ(n).']),
+      CODE(`function evenLap(n)                // khử đệ quy (đệ quy đuôi)
+begin
+   kq = true
+   while (n > 0) do kq = not kq ; n = n − 1 endwhile
+   return kq                       // hoặc gọn nhất: return (n mod 2 = 0) — O(1)
+end`, 'Khử đệ quy'),
+    ],
+  },
+  {
+    no: 3,
+    points: 2,
+    topic: 'Tham lam — Prim',
+    prompt: [EN('Apply Prim\'s algorithm starting from vertex A to find the minimum spanning tree of the graph. Present each step and compare the result with Kruskal\'s algorithm.', 'Áp dụng Prim từ đỉnh A tìm cây khung nhỏ nhất, trình bày từng bước và so sánh với Kruskal.'), GRAPH(G_PRIM)],
+    solution: () => {
+      const pr = bPrim(G_PRIM, 'A');
+      const kr = kruskal(G_PRIM.nodes.map((x) => x.id), G_PRIM.edges);
+      return [
+        theory(SL_GREEDY, map('Prim: tập U các đỉnh đã vào cây; choose = cạnh nhỏ nhất nối U với V − U (cạnh như vậy không bao giờ tạo chu trình).'), WARN('Slide 6 chỉ nhắc tên Prim (cùng Kruskal) — nên ôn kỹ Kruskal hơn.')),
+        ...pr.blocks,
+        TIP(`So sánh: Kruskal trên cùng đồ thị chọn ${kr.tree.map((e) => `${e.u}${e.v}(${e.w})`).join(', ')}, tổng ${kr.total} — bằng tổng của Prim (${pr.r.total}). Prim O(|V|²) hợp đồ thị dày; Kruskal O(|E| log |E|) hợp đồ thị thưa.`),
+      ];
+    },
+  },
+  {
+    no: 4,
+    points: 4,
+    topic: 'Quay lui — hoán vị',
+    prompt: [EN('Find all permutations of {1, 2, …, n} using backtracking.<br/>a) Analyse the design steps.<br/>b) Write the algorithm.<br/>c) Draw the state space tree for n = 3.', 'Liệt kê các hoán vị của {1..n} bằng quay lui: a) phân tích các bước thiết kế, b) viết thuật toán, c) vẽ cây trạng thái với n = 3.')],
+    solution: () => [
+      theory(...BT_IDEA),
+      PART('a) Các bước thiết kế (slide 7)', [
+        SL_BT('mỗi hoán vị là vector s = (s₁, s₂, …, sₙ), s<sub>i</sub> ≠ s<sub>j</sub> với i ≠ j.', 'A<sub>k</sub> = {1, 2, …, n} với mọi k, xét tăng dần.', 'nghiệm bộ phận (s₁, …, s<sub>k</sub>) có s<sub>i</sub> ≠ s<sub>k</sub> với mọi i &lt; k.', 'k = n.'),
+      ], '1'),
+      PART('b) Thuật toán', [
+        CODE(`permutation(k)                         // slide 7
+begin
+   if (k = n+1) then print(s[1..n])
+   else
+      for i from 1 to n do
+         s[k] = i
+         if (promising(s[1..k])) then permutation(k+1) endif
+      endfor
+   endif
+end
+
+promising(s[1..k])
+begin
+   for i from 1 to k−1 do
+      if (s[k] = s[i]) then return false endif
+   endfor
+   return true
+end
+// Gọi: permutation(1)`),
+      ], '1'),
+      PART('c) Cây trạng thái n = 3', [...bPerm(3, { showCode: false }), TIP('Có n! hoán vị; mỗi lần promising tốn O(n) ⇒ độ phức tạp O(n·n!).')], '2'),
+    ],
+  },
+]);
+
+const E11 = exam('de11', 'Đề 11', 'Nhân ma trận 3 trường hợp · Max đệ quy · Ba lô từng phần (3 tiêu chí) · Tìm đường đi', [
+  {
+    no: 1,
+    points: 2,
+    topic: 'Độ phức tạp — 3 trường hợp',
+    prompt: [
+      EN('Given the matrix product algorithm:'),
+      CODE(`matrix_product(A, B, C, n)
+begin
+ for i from 1 to n
+  for j from 1 to n
+   C(i,j) = 0
+   for k from 1 to n
+      C(i,j) = C(i,j) + A(i,k) * B(k,j)
+   end for
+  end for
+ end for
+end`),
+      EN('Compare C<sub>min</sub>(n), C<sub>avg</sub>(n) and C<sub>max</sub>(n) (basic operation: multiplication). Prove that the complexity is Θ(n³).', 'So sánh độ phức tạp tốt nhất, trung bình, xấu nhất (phép toán cơ bản: phép nhân). Chứng minh độ phức tạp là Θ(n³).'),
+    ],
+    solution: () => [
+      theory(SL_RULES, SL_CASES),
+      L(['Phép nhân nằm trong 3 vòng lặp, mỗi vòng chạy đúng n lần, không có lệnh if ⇒ số phép nhân <b>không phụ thuộc dữ liệu</b>.', 'Số phép nhân = Σ<sub>i=1..n</sub> Σ<sub>j=1..n</sub> Σ<sub>k=1..n</sub> 1 = n³.', 'Số phép cộng cũng là n³, số phép gán C(i,j) = 0 là n².']),
+      ANS('C<sub>min</sub>(n) = C<sub>avg</sub>(n) = C<sub>max</sub>(n) = n³ (slide 2, ví dụ 1).'),
+      P('Chứng minh Θ(n³): f(n) = n³ (chỉ đếm phép nhân) ⇒ chọn c₁ = c₂ = 1, n₀ = 1. Nếu tính mọi phép toán: f(n) = 2n³ + n² ⇒ 2n³ ≤ f(n) ≤ 3n³ với n ≥ 1 ⇒ c₁ = 2, c₂ = 3.'),
+      ANS('Độ phức tạp <b>Θ(n³)</b> trong cả 3 trường hợp (đa thức bậc 3).'),
+    ],
+  },
+  {
+    no: 2,
+    points: 2,
+    topic: 'Đệ quy & độ phức tạp',
+    prompt: [EN('Design a recursive algorithm to find the maximum element of an array A[1..n]. Set up and solve the recurrence for the number of comparisons, then remove the recursion.', 'Thiết kế thuật toán đệ quy tìm phần tử lớn nhất của A[1..n], lập và giải hệ thức số phép so sánh, khử đệ quy.')],
+    solution: () => [
+      theory(SL_REC),
+      L(['Trường hợp đơn giản: n = 1 ⇒ max = A[1].', 'Chuyển về trường hợp đơn giản hơn: Max(A, n) = max(Max(A, n − 1), A[n]); tham số n giảm dần về 1 ⇒ luôn dừng.']),
+      CODE(`function Max(A, n)
+begin
+   if (n = 1) then return A[1]
+   else
+      m = Max(A, n − 1)
+      if (A[n] > m) then return A[n] else return m endif
+   endif
+end`),
+      P('Ví dụ A = [4, 9, 2, 7]: Max(4) = max(Max(3), 7); Max(3) = max(Max(2), 2); Max(2) = max(Max(1), 9) = max(4, 9) = 9 ⇒ Max(3) = 9 ⇒ Max(4) = <b>9</b>.'),
+      F('C(1) = 0;  C(n) = C(n − 1) + 1  ⇒  C(n) = C(1) + (n − 1) = n − 1'),
+      ANS('C(n) = n − 1 phép so sánh = <b>Θ(n)</b>; độ sâu đệ quy n.'),
+      CODE(`function MaxLap(A, n)
+begin
+   m = A[1]
+   for i from 2 to n do if (A[i] > m) then m = A[i] endif endfor
+   return m
+end`, 'Khử đệ quy'),
+    ],
+  },
+  {
+    no: 3,
+    points: 2,
+    topic: 'Tham lam — ba lô từng phần',
+    prompt: [
+      EN('A backpack holds at most W = 8. Objects can be divided. Compare the three greedy criteria (descending value, ascending weight, descending value/weight) and give the greedy algorithm with the best criterion.', 'Ba lô chứa tối đa W = 8, đồ vật chia được. So sánh 3 tiêu chí tham lam và viết thuật toán với tiêu chí tốt nhất.'),
+      TB(['Object', 'O1', 'O2', 'O3', 'O4', 'O5'], [['Value', '8', '10', '15', '36', '42'], ['Weight', '2', '5', '3', '4', '6']], { center: true }),
+    ],
+    solution: () => {
+      const items = [{ name: 'O1', v: 8, w: 2 }, { name: 'O2', v: 10, w: 5 }, { name: 'O3', v: 15, w: 3 }, { name: 'O4', v: 36, w: 4 }, { name: 'O5', v: 42, w: 6 }];
+      return [
+        theory(SL_GREEDY, P('Slide 6 (Backpacking): mỗi bước chọn đồ vật hứa hẹn nhất và cho vào càng nhiều càng tốt; đồ vật cuối cùng có thể chỉ lấy một phần; dừng khi ba lô đầy.')),
+        bGreedyCriteria(items, 8),
+        P('Kết quả khớp slide 6: 42 + 36·2/4 = 60; 8 + 15 + 36·3/4 = 50; 36 + 42·4/6 = 64 ⇒ chọn tiêu chí <b>v/w giảm dần</b>.'),
+        CODE(`backpacking()                          // slide 6
+begin
+   sắp các đồ vật giảm dần theo v[i]/w[i]
+   w = W ; i = 1
+   while (w ≥ w[i]) do                 // cho cả đồ vật vào ba lô
+      x[i] = 1 ; w = w − w[i] ; i = i + 1
+   endwhile
+   x[i] = w / w[i]                     // đồ vật cuối: lấy một phần
+   for k from i + 1 to n do x[k] = 0 endfor
+   return (x1, x2, ..., xn)
+end`, 'Thuật toán ba lô từng phần'),
+        ...bGreedyKnap(items, 8).blocks,
+        L(['Độ phức tạp: sắp xếp O(n log n) + vòng lặp O(n) ⇒ O(n log n).', 'Tối ưu (slide 6, chứng minh trực tiếp): với v₁/w₁ ≥ … ≥ vₙ/wₙ và j là đồ vật lấy một phần, mọi lời giải Y có V(X) − V(Y) = Σ(x<sub>i</sub> − y<sub>i</sub>)w<sub>i</sub>·v<sub>i</sub>/w<sub>i</sub> ≥ (v<sub>j</sub>/w<sub>j</sub>)·Σ(x<sub>i</sub> − y<sub>i</sub>)w<sub>i</sub> ≥ 0.']),
+      ];
+    },
+  },
+  {
+    no: 4,
+    points: 4,
+    topic: 'Quay lui — tìm đường đi (Find path)',
+    prompt: [EN('Given 6 cities and the transportation network below, find all paths from city 1 to city 4 such that no city is visited more than once.<br/>a) Analyse the design steps.<br/>b) Write the backtracking algorithm.<br/>c) Draw the state space tree and list all paths.', 'Cho 6 thành phố và mạng giao thông như hình. Tìm mọi đường đi từ 1 đến 4, không thành phố nào đi qua 2 lần. a) Phân tích các bước, b) viết thuật toán quay lui, c) vẽ cây trạng thái, liệt kê mọi đường đi.'), GRAPH(G_PATH)],
+    solution: () => [
+      theory(...BT_IDEA),
+      PART('a) Các bước thiết kế (slide 7)', [
+        P('Mạng giao thông cho bởi ma trận C[1..n, 1..n]: C[i, j] = 1 nếu có đường trực tiếp giữa i và j, ngược lại 0.'),
+        SL_BT('vector s = (s₁, s₂, …, s<sub>m</sub>), s<sub>k</sub> là thành phố đến ở bước k; s₁ = thành phố xuất phát.', 'A<sub>k</sub> = {1, …, n} với mọi k, xét tăng dần.', 's<sub>i</sub> ≠ s<sub>k</sub> với mọi i ∈ {1, …, k − 1} và C[s<sub>k−1</sub>, s<sub>k</sub>] = 1.', 's<sub>k</sub> = thành phố đích.'),
+      ], '1'),
+      PART('b, c) Thuật toán và cây trạng thái', bFindPath(G_PATH, 6, G_PATH_EDGES, 1, 4), '3'),
+    ],
+  },
+]);
+
+const E12 = exam('de12', 'Đề 12', 'Chứng minh Θ (bài tập slide) · MergeSort đệ quy · Ba lô 0/1 QHĐ · Nhân số nguyên Karatsuba', [
+  {
+    no: 1,
+    points: 2,
+    topic: 'Ký hiệu tiệm cận',
+    prompt: [EN('a) Show that f(n) = n³ − n²log₂n + 100 = Θ(n³).<br/>b) Let f(n) = log₂(2n + a) with a constant a &gt; 0. Prove that f(n) = Θ(log n).', 'a) Chứng minh f(n) = n³ − n²log₂n + 100 = Θ(n³). b) f(n) = log₂(2n + a), a > 0 hằng số. Chứng minh f(n) = Θ(log n).')],
+    solution: () => [
+      theory(SL_ASYM),
+      PART('a)', [
+        L(['Chặn trên: f(n) ≤ n³ + 100 ≤ n³ + 100n³ = 101n³ với n ≥ 1 ⇒ c₂ = 101.', 'Chặn dưới: với n ≥ 4 có log₂n ≤ n/2 ⇒ n²log₂n ≤ n³/2 ⇒ f(n) ≥ n³ − n³/2 = n³/2 ⇒ c₁ = 1/2.']),
+        ANS('(1/2)n³ ≤ f(n) ≤ 101n³ với mọi n ≥ n₀ = 4 ⇒ f(n) = Θ(n³).'),
+      ], '1'),
+      PART('b)', [
+        L(['Chặn dưới: 2n + a ≥ n ⇒ f(n) ≥ log₂n ⇒ c₁ = 1.', 'Chặn trên: với n ≥ a: 2n + a ≤ 3n ⇒ f(n) ≤ log₂3 + log₂n ≤ 2log₂n khi n ≥ 3 ⇒ c₂ = 2.']),
+        ANS('log₂n ≤ f(n) ≤ 2log₂n với mọi n ≥ n₀ = max(a, 3) ⇒ f(n) = Θ(log n).'),
+      ], '1'),
+    ],
+  },
+  {
+    no: 2,
+    points: 2,
+    topic: 'Đệ quy — MergeSort',
+    prompt: [EN('Design the recursive Merge sort algorithm. Write the recurrence for the number of comparisons in the worst case and solve it (n = 2<sup>k</sup>).', 'Thiết kế thuật toán MergeSort đệ quy, viết và giải hệ thức số phép so sánh trong trường hợp xấu nhất (n = 2^k).')],
+    solution: () => {
+      const C = (n) => (n === 1 ? 0 : 2 * C(n / 2) + n - 1);
+      const P2 = [1, 2, 4, 8, 16, 32];
+      return [
+        theory(SL_REC, SL_DC[0]),
+        CODE(`MergeSort(A, l, r)
+begin
+   if (l < r) then                     // đoạn ≥ 2 phần tử
+      m = (l + r) div 2
+      MergeSort(A, l, m)
+      MergeSort(A, m + 1, r)
+      Merge(A, l, m, r)                // trộn 2 đoạn đã sắp
+   endif
+end
+
+Merge(A, l, m, r)
+begin
+   i = l ; j = m + 1 ; k = 1
+   while (i ≤ m and j ≤ r) do          // mỗi vòng 1 phép so sánh
+      if (A[i] ≤ A[j]) then B[k] = A[i] ; i = i + 1
+      else B[k] = A[j] ; j = j + 1 endif
+      k = k + 1
+   endwhile
+   chép phần còn lại vào B ; chép B về A[l..r]
+end`),
+        L(['Điểm dừng: đoạn 1 phần tử (l = r) đã sắp. Mỗi lời gọi làm đoạn ngắn đi một nửa ⇒ luôn dừng.', 'Merge 2 đoạn có tổng n phần tử dùng nhiều nhất n − 1 phép so sánh.']),
+        F('C(1) = 0;  C(n) = 2C(n/2) + n − 1'),
+        F('C(n) = 2<sup>k</sup>C(n/2<sup>k</sup>) + kn − (2<sup>k</sup> − 1) ⇒ với 2<sup>k</sup> = n: C(n) = n log₂n − n + 1'),
+        TB(['n', ...P2.map(String)], [['C(n) theo hệ thức', ...P2.map((n) => String(C(n)))], ['n log₂n − n + 1', ...P2.map((n) => String(n * Math.log2(n) - n + 1))]], { center: true }),
+        ANS('C(n) = n log₂n − n + 1 = <b>Θ(n log n)</b>.'),
+      ];
+    },
+  },
+  {
+    no: 3,
+    points: 2,
+    topic: 'Quy hoạch động — ba lô 0/1',
+    prompt: [
+      EN('A backpack holds at most W = 5. There are 4 objects with (weight, value): (2, 3), (3, 4), (4, 5), (5, 6). Each object is either taken or not. Apply dynamic programming to find the maximum total value. Show the table v[k, w] and the chosen objects.', 'Ba lô chứa tối đa W = 5; 4 đồ vật (trọng lượng, giá trị): (2,3), (3,4), (4,5), (5,6), mỗi đồ vật lấy hoặc không. Dùng QHĐ tìm tổng giá trị lớn nhất, trình bày bảng v[k, w] và các đồ vật được chọn.'),
+    ],
+    solution: () => [
+      theory(SL_DP_NOTE, SL_DP),
+      PART('Công thức (slide 5)', [
+        P('v[k, w] = tổng giá trị lớn nhất khi chỉ dùng các đồ vật 1..k và ba lô chứa không quá w:'),
+        F('v[0, w] = 0;  v[k, w] = v[k−1, w] nếu w<sub>k</sub> &gt; w;  v[k, w] = max(v[k−1, w], v[k−1, w − w<sub>k</sub>] + b<sub>k</sub>) nếu w<sub>k</sub> ≤ w'),
+        P('Chia để trị thuần (gọi đệ quy backpack(k, w)) có C(n) = 2C(n − 1) + d ⇒ O(2ⁿ); QHĐ lưu bảng (n + 1)×(W + 1) ⇒ <b>O(nW)</b>.'),
+      ]),
+      ...bKnap01([{ name: '1', w: 2, v: 3 }, { name: '2', w: 3, v: 4 }, { name: '3', w: 4, v: 5 }, { name: '4', w: 5, v: 6 }], 5),
+    ],
+  },
+  {
+    no: 4,
+    points: 4,
+    topic: 'Chia để trị — nhân 2 số nguyên (Karatsuba)',
+    prompt: [EN('a) Present the divide-and-conquer algorithm for multiplying two n-digit integers and Karatsuba\'s improvement.<br/>b) Apply Karatsuba to compute 1234 × 5678.<br/>c) Set up and solve the recurrences of both algorithms.', 'a) Trình bày thuật toán chia để trị nhân 2 số nguyên n chữ số và cải tiến Karatsuba. b) Tính 1234 × 5678 bằng Karatsuba. c) Lập và giải hệ thức truy hồi của 2 thuật toán.')],
+    solution: () => [
+      theory(...SL_DC),
+      PART('a) Ý tưởng (slide 4)', [
+        L(['Số chữ số của 2 số phải bằng nhau và là lũy thừa của 2 (thiếu thì thêm 0 bên trái).', 'Chia: a = a<sub>L</sub>·10<sup>n/2</sup> + a<sub>R</sub>, b = b<sub>L</sub>·10<sup>n/2</sup> + b<sub>R</sub>.']),
+        F('a·b = a<sub>L</sub>b<sub>L</sub>·10ⁿ + (a<sub>L</sub>b<sub>R</sub> + a<sub>R</sub>b<sub>L</sub>)·10<sup>n/2</sup> + a<sub>R</sub>b<sub>R</sub> — cần <b>4</b> phép nhân số n/2 chữ số'),
+        P('Karatsuba: p = a<sub>L</sub>b<sub>L</sub>, q = a<sub>R</sub>b<sub>R</sub>, r = (a<sub>L</sub> + a<sub>R</sub>)(b<sub>L</sub> + b<sub>R</sub>) ⇒ a<sub>L</sub>b<sub>R</sub> + a<sub>R</sub>b<sub>L</sub> = r − p − q:'),
+        F('a·b = p·10ⁿ + (r − p − q)·10<sup>n/2</sup> + q — chỉ cần <b>3</b> phép nhân'),
+      ], '1'),
+      PART('b) Tính 1234 × 5678', bKaratsuba(1234, 5678), '2'),
+      PART('c) Hệ thức truy hồi', [
+        F('Chia để trị 4 phép nhân: C(1) = c; C(n) = 4C(n/2) + dn ⇒ C(n) = 4<sup>log n</sup>c + dn(2<sup>log n</sup> − 1) = cn² + dn² − dn = <b>O(n²)</b>'),
+        F('Karatsuba: C(n) = 3C(n/2) + dn ⇒ C(n) = 3<sup>log n</sup>c + 2dn((3/2)<sup>log n</sup> − 1) = cn<sup>log 3</sup> + 2dn<sup>log 3</sup> − 2dn = <b>O(n<sup>log₂3</sup>) ≈ O(n<sup>1.59</sup>)</b>'),
+        ANS('Karatsuba nhanh hơn: O(n^1.59) so với O(n²) của cách chia thành 4 phép nhân (và của cách nhân tay).'),
+      ], '1'),
+    ],
+  },
+]);
+
+const E13 = exam('de13', 'Đề 13', 'Tìm kiếm tuần tự trung bình (xác suất q) · Lũy thừa đệ quy & chi phí đệ quy · Ba lô 0/1: tham lam vs QHĐ · Ba lô 0/1 quay lui', [
+  {
+    no: 1,
+    points: 2,
+    topic: 'Độ phức tạp trung bình',
+    prompt: [
+      EN('Given the sequential search algorithm:'),
+      CODE(`function lookup(L, X, n)
+begin
+ i = 1
+ while ((i ≤ n) and (L(i) ≠ X))
+    i = i + 1
+ end while
+ if (i > n) then i = 0 end if
+ return i
+end`),
+      EN('Basic operation: comparison L(i) ≠ X. Compute the best, worst and average complexity, where q is the probability that X is in L (equally likely at each position). Give the results for q = 1 and q = 1/2.', 'Phép toán cơ bản: so sánh L(i) ≠ X. Tính độ phức tạp tốt nhất, xấu nhất, trung bình với q là xác suất X thuộc L (đồng khả năng ở mọi vị trí). Cho kết quả với q = 1 và q = 1/2.'),
+    ],
+    solution: () => [
+      theory(SL_CASES),
+      L(['<b>Tốt nhất</b>: L(1) = X ⇒ C<sub>min</sub>(n) = 1.', '<b>Xấu nhất</b>: X không có trong L hoặc L(n) = X ⇒ C<sub>max</sub>(n) = n.']),
+      PART('Trung bình (slide 2, ví dụ 2)', [
+        L(['D<sub>n,i</sub>: X ở vị trí i, xác suất p(D<sub>n,i</sub>) = q/n, chi phí i.', 'D<sub>n,0</sub>: X không có trong L, xác suất 1 − q, chi phí n.']),
+        F('C<sub>avg</sub>(n) = (1 − q)n + (q/n)·Σ<sub>i=1..n</sub> i = (1 − q)n + q(n + 1)/2'),
+        TB(['q', 'C<sub>avg</sub>(n)', 'Ý nghĩa'], [['1', '(n + 1)/2', 'X chắc chắn có ⇒ trung bình duyệt nửa danh sách'], ['1/2', 'n/2 + (n + 1)/4 = (3n + 1)/4', 'duyệt khoảng 3/4 danh sách'], ['0', 'n', 'X không có ⇒ như xấu nhất']]),
+      ]),
+      ANS('C<sub>min</sub> = 1 ≤ C<sub>avg</sub> = (1 − q)n + q(n + 1)/2 ≤ C<sub>max</sub> = n. Trung bình và xấu nhất đều Θ(n).'),
+    ],
+  },
+  {
+    no: 2,
+    points: 2,
+    topic: 'Đệ quy đơn & chi phí đệ quy',
+    prompt: [EN('Write the recursive function power(x, n) computing xⁿ from the definition x⁰ = 1, xⁿ = x·xⁿ⁻¹. Count the multiplications, explain the cost of a recursive call and compare with the iterative version.', 'Viết hàm đệ quy power(x, n) theo định nghĩa x⁰ = 1, xⁿ = x·xⁿ⁻¹. Đếm số phép nhân, giải thích chi phí của lời gọi đệ quy và so sánh với bản lặp.')],
+    solution: () => [
+      theory(SL_REC),
+      CODE(`function power(x, n)                  // slide 3 — đệ quy đơn
+begin
+   if (n = 0) then power = 1
+   else power = x * power(x, n − 1)
+   endif
+end`),
+      F('C(0) = 0;  C(n) = C(n − 1) + 1  ⇒  C(n) = n phép nhân = Θ(n)'),
+      PART('Chi phí một lời gọi hàm (slide 3 — Recursion cost)', [
+        OL(['Lưu ngữ cảnh', 'Tạo vùng ngăn xếp chứa tham số, địa chỉ trả về…', 'Nhảy tới hàm', 'Lấy tham số từ ngăn xếp', 'Thực hiện thân hàm', 'Đưa kết quả vào ngăn xếp', 'Trở về nơi gọi', 'Lấy kết quả từ ngăn xếp', 'Khôi phục ngữ cảnh']),
+        P('⇒ Cùng Θ(n) phép nhân nhưng bản đệ quy tốn thêm n + 1 lời gọi hàm và Θ(n) bộ nhớ ngăn xếp.'),
+      ]),
+      CODE(`function powerLap(x, n)
+begin
+   p = 1
+   for i from 1 to n do p = p * x endfor
+   return p                            // n phép nhân, bộ nhớ O(1)
+end`, 'Khử đệ quy'),
+      TIP('Cải tiến (chia đôi số mũ): xⁿ = (x<sup>n/2</sup>)² ⇒ chỉ Θ(log n) phép nhân (xem Đề 2 Câu 2).'),
+    ],
+  },
+  {
+    no: 3,
+    points: 2,
+    topic: 'Ba lô 0/1 — tham lam không tối ưu, dùng QHĐ',
+    prompt: [EN('A backpack holds at most W = 5. Objects (weight, value): I1 (1, 6), I2 (2, 10), I3 (3, 12); each object is taken whole or not. a) Apply the greedy method by decreasing value/weight. b) Apply dynamic programming and compare.', 'Ba lô W = 5; đồ vật (trọng lượng, giá trị): I1 (1, 6), I2 (2, 10), I3 (3, 12), lấy cả hoặc không. a) Tham lam theo v/w giảm dần. b) QHĐ và so sánh.')],
+    solution: () => {
+      const items = [{ name: 'I1', w: 1, v: 6 }, { name: 'I2', w: 2, v: 10 }, { name: 'I3', w: 3, v: 12 }];
+      const g = bGreedyKnap(items, 5, { fractional: false });
+      return [
+        theory(SL_GREEDY, SL_DP),
+        PART('a) Tham lam (0/1)', [...g.blocks, WARN('Với ba lô 0/1, tham lam theo v/w <b>không đảm bảo tối ưu</b> (không thỏa tính chất lựa chọn tham lam).')], '0.75'),
+        PART('b) Quy hoạch động', bKnap01(items, 5), '1.25'),
+        ANS(`Tham lam được ${g.r.total} nhưng QHĐ cho tối ưu 22 (I2 + I3) ⇒ bài ba lô 0/1 phải dùng QHĐ (hoặc quay lui), không dùng tham lam.`),
+      ];
+    },
+  },
+  {
+    no: 4,
+    points: 4,
+    topic: 'Quay lui — ba lô 0-1',
+    prompt: [
+      EN('A backpack holds at most W = 6. Use backtracking to find the set of objects with the largest total value.<br/>a) Analyse the design steps.<br/>b) Write the algorithm.<br/>c) Draw the state space tree.', 'Ba lô W = 6. Dùng quay lui tìm tập đồ vật có tổng giá trị lớn nhất: a) phân tích các bước thiết kế, b) viết thuật toán, c) vẽ cây trạng thái.'),
+      TB(['Object', 'A', 'B', 'C', 'D'], [['Weight', '2', '3', '4', '1'], ['Value', '3', '5', '6', '2']], { center: true }),
+    ],
+    solution: () => [
+      theory(...BT_IDEA, P('Slide 7: quay lui liệt kê mọi nghiệm; bài ba lô cần nghiệm <b>tối ưu</b> nên mỗi khi gặp một nghiệm thì so sánh với nghiệm tốt nhất trước đó và giữ lại nghiệm tốt hơn.')),
+      PART('a) Các bước thiết kế (slide 7)', [
+        SL_BT('s = (s₁, s₂, …, sₙ), s<sub>i</sub> = 1 nếu đồ vật i được chọn, s<sub>i</sub> = 0 nếu không.', 'A<sub>k</sub> = {0, 1} với mọi k (bản cải tiến xét 0 trước rồi 1).', 'Σ<sub>i=1..k</sub> s<sub>i</sub>w<sub>i</sub> ≤ W (cắt nhánh khi vượt sức chứa).', 'k = n; so sánh tổng giá trị với best-value và giữ nghiệm tốt hơn.'),
+      ], '1'),
+      PART('b, c) Thuật toán và cây trạng thái', bKnapBT([{ name: 'A', w: 2, v: 3 }, { name: 'B', w: 3, v: 5 }, { name: 'C', w: 4, v: 6 }, { name: 'D', w: 1, v: 2 }], 6), '3'),
+    ],
+  },
+]);
+
 export const ORIGINAL_EXAMS = [ORIGINAL1, ORIGINAL2];
-export const PRACTICE_EXAMS = [E1, E2, E3, E4, E5, E6, E7, E8];
+export const PRACTICE_EXAMS = [E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, E12, E13];
 export const ALL_EXAMS = [...ORIGINAL_EXAMS, ...PRACTICE_EXAMS];
 
 // giữ import để tránh cảnh báo
