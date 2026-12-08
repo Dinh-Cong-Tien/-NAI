@@ -60,41 +60,33 @@ export const CHAPTERS = [
         title: '1. Bản chất lý thuyết độ phức tạp',
         blocks: [
           L([
-            '<b>Độ phức tạp</b> = số <b>phép toán cơ bản</b> T(n) mà thuật toán thực hiện, viết như một <b>hàm của kích thước dữ liệu n</b>. Không đo bằng giây vì thời gian phụ thuộc máy, ngôn ngữ, trình biên dịch.',
-            '<b>Phép toán cơ bản</b>: phép được thực hiện nhiều nhất, như phép so sánh (tìm kiếm, sắp xếp), phép gán/đổi chỗ, phép nhân (nhân ma trận).',
-            '<b>Ba trường hợp</b>: tốt nhất C<sub>min</sub>, trung bình C<sub>avg</sub>, xấu nhất C<sub>max</sub>. Khi không nói gì thì đánh giá <b>trường hợp xấu nhất</b>.',
-            '<b>Chỉ quan tâm tốc độ tăng khi n lớn</b>: bỏ hằng số và số hạng bậc thấp ⇒ dùng ký hiệu tiệm cận.',
+            '<b>Độ phức tạp</b> T(n) = số lần thực hiện <b>phép toán cơ bản</b>, tính theo kích thước dữ liệu n (không đo bằng giây vì phụ thuộc máy).',
+            '<b>Ba trường hợp</b>: tốt nhất, trung bình, xấu nhất; không nói gì thì xét <b>xấu nhất</b>.',
+            'Chỉ quan tâm <b>tốc độ tăng</b> khi n lớn: bỏ hằng số và số hạng bậc thấp. Lặp thì cộng Σ; đệ quy thì lập <b>hệ thức truy hồi</b>.',
           ]),
           TB(
-            ['Ký hiệu', 'Ý nghĩa', 'Định nghĩa'],
+            ['Ký hiệu', 'Ý nghĩa'],
             [
-              ['f = O(g)', 'cận trên: f tăng <b>không nhanh hơn</b> g', '∃ c &gt; 0, n₀: f(n) ≤ c·g(n) ∀ n ≥ n₀'],
-              ['f = Ω(g)', 'cận dưới: f tăng <b>không chậm hơn</b> g', '∃ c &gt; 0, n₀: f(n) ≥ c·g(n) ∀ n ≥ n₀'],
-              ['f = Θ(g)', 'cận chặt: f và g <b>cùng bậc</b>', 'f = O(g) và f = Ω(g)'],
-              ['f = o(g)', 'f tăng <b>chậm hẳn</b> g', 'lim f(n)/g(n) = 0'],
+              ['f = O(g)', 'cận trên: f tăng <b>không nhanh hơn</b> g'],
+              ['f = Ω(g)', 'cận dưới: f tăng <b>không chậm hơn</b> g'],
+              ['f = Θ(g)', 'f và g <b>cùng bậc</b> (vừa O vừa Ω)'],
             ],
           ),
-          P('<b>So sánh hai độ phức tạp</b> bằng giới hạn L = lim<sub>n→∞</sub> f(n)/g(n): L = 0 ⇒ f nhỏ hơn hẳn (f = o(g)); 0 &lt; L &lt; ∞ ⇒ cùng bậc Θ; L = ∞ ⇒ f lớn hơn hẳn.'),
           F('O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(n³) &lt; O(2ⁿ) &lt; O(n!)'),
-          L([
-            '<b>Thuật toán lặp</b>: tuần tự thì cộng, vòng lặp thì lấy tổng Σ số phép toán từng lần lặp, if thì lấy nhánh lớn hơn.',
-            '<b>Thuật toán đệ quy</b>: lập <b>hệ thức truy hồi</b> T(n) = (số lời gọi con)·T(kích thước con) + chi phí phần còn lại, rồi giải bằng thế liên tiếp hoặc định lý Master.',
-          ]),
         ],
       },
       {
         title: '2. Khái niệm và các bước của từng giải thuật',
         blocks: [
           PART('Đệ quy (slide 3)', [
-            P('<b>Khái niệm</b>: một thuật toán được gọi là <b>đệ quy</b> khi nó được xây dựng dựa trên <b>chính nó</b> (trong thân thuật toán có lời gọi lại chính nó với tham số khác).'),
+            P('<b>Khái niệm</b>: thuật toán được xây dựng dựa trên <b>chính nó</b> (gọi lại chính nó với dữ liệu nhỏ hơn).'),
             P('<b>Các bước thiết kế</b>:'),
             OL([
-              'Xác định <b>trường hợp đơn giản</b> (điểm dừng): trường hợp đã biết lời giải.',
-              'Xác định <b>cách chuyển trường hợp phức tạp về trường hợp đơn giản hơn</b> (lời gọi đệ quy).',
-              'Bảo đảm dãy giá trị tham số của các lời gọi <b>biến đổi đơn điệu</b> và đạt tới điểm dừng ⇒ thuật toán chắc chắn dừng.',
+              'Xác định <b>trường hợp cơ sở</b> (điểm dừng).',
+              'Xác định <b>bước đệ quy</b>: đưa bài toán về bài toán cùng dạng nhỏ hơn.',
+              'Bảo đảm tham số <b>giảm dần</b> và đạt tới điểm dừng.',
             ]),
-            P('<b>Các loại</b>: đệ quy đơn (xⁿ = x·xⁿ⁻¹), đệ quy nhiều nhánh (Fibonacci), đệ quy tương hỗ (chẵn/lẻ), đệ quy lồng (Ackermann).'),
-            P('<b>Độ phức tạp</b>: gọi C(n) là số phép toán cơ bản ⇒ lập <b>hệ thức truy hồi</b> rồi giải bằng thế liên tiếp.'),
+            P('<b>Độ phức tạp</b>: lập hệ thức truy hồi rồi thế liên tiếp (ví dụ T(n) = T(n − 1) + 1 ⇒ O(n)).'),
           ]),
           PART('Chia để trị (slide 4)', [
             P('<b>Khái niệm</b>: giải một bài toán bằng cách (1) chia bài toán thành các bài toán con nhỏ hơn; (2) giải đệ quy từng bài toán con; sau đó (3) kết hợp các lời giải con để được lời giải của bài toán hiện tại.'),
@@ -129,15 +121,15 @@ export const CHAPTERS = [
             P('<b>Ví dụ</b>: Thuê xe (Activity selection) — sắp theo giờ kết thúc tăng dần, nhận yêu cầu bắt đầu sau khi yêu cầu vừa chọn kết thúc ⇒ tối ưu.'),
           ]),
           PART('Quay lui (slide 7)', [
-            P('<b>Khái niệm</b>: tìm kiếm <b>vét cạn có hệ thống</b> trên không gian trạng thái (cây). Nghiệm được xây dựng <b>từng thành phần một</b>; chỉ đi tiếp với nghiệm bộ phận <b>hứa hẹn</b>; nếu mọi giá trị của thành phần đang xét đều không hứa hẹn thì <b>quay lui</b> về thành phần trước để thử giá trị khác.'),
+            P('<b>Khái niệm</b>: vét cạn có hệ thống trên cây trạng thái; xây nghiệm <b>từng thành phần</b>, không hợp lệ thì <b>cắt nhánh</b>, thử hết giá trị thì <b>quay lui</b> về bước trước.'),
             P('<b>Các bước thiết kế</b>:'),
             OL([
-              '<b>Chọn cách biểu diễn nghiệm</b>: vector s = (s₁, s₂, …, sₙ).',
-              '<b>Xây dựng các tập A₁, A₂, …, Aₙ</b> và thứ tự xét các phần tử.',
-              '<b>Xây dựng điều kiện tiếp tục</b> từ ràng buộc của bài toán (khi nào nghiệm bộ phận là hứa hẹn).',
-              '<b>Chọn tiêu chí xác định nghiệm cuối cùng</b> (thường k = n).',
+              '<b>Biểu diễn nghiệm</b>: vector s = (s₁, s₂, …, sₙ).',
+              '<b>Tập ứng cử viên A<sub>k</sub></b> và thứ tự thử.',
+              '<b>Điều kiện tiếp tục</b> (hợp lệ) cho nghiệm bộ phận.',
+              '<b>Điều kiện nghiệm</b> (thường k = n) ⇒ ghi nhận.',
             ]),
-            P('<b>Ví dụ</b>: hoán vị của {1..n} — s<sub>k</sub> là phần tử thứ k; A<sub>k</sub> = {1..n}; điều kiện tiếp tục s<sub>i</sub> ≠ s<sub>k</sub> với mọi i &lt; k; nghiệm cuối cùng khi k = n.'),
+            P('<b>Ví dụ</b>: hoán vị {1..n} — s<sub>k</sub> là phần tử thứ k; A<sub>k</sub> = {1..n}; hợp lệ khi s<sub>k</sub> chưa dùng; nghiệm khi k = n.'),
           ]),
           TIP('Phân biệt nhanh: bài toán con <b>độc lập</b> → chia để trị; bài toán con <b>trùng nhau</b> + tối ưu → quy hoạch động; mỗi bước có tiêu chí chọn rõ, cần nhanh → tham lam; cần <b>liệt kê tất cả</b> nghiệm → quay lui.'),
         ],
@@ -172,56 +164,47 @@ export const CHAPTERS = [
     summary: 'Đếm phép toán cơ bản, ký hiệu O – Ω – Θ, chứng minh theo định nghĩa, so sánh và sắp xếp các lớp độ phức tạp, ước lượng lý thuyết và thực nghiệm.',
     sections: [
       {
-        title: '1. Thời gian chạy và phép toán cơ bản',
+        title: '1. Khái niệm và cách tính',
         blocks: [
           L([
-            '<b>Kích thước dữ liệu vào</b> n: số phần tử mảng, số đỉnh/cạnh, số chữ số...',
-            '<b>Phép toán cơ bản</b>: phép được thực hiện nhiều nhất (so sánh, gán, cộng, nhân...). Thời gian chạy T(n) = số lần thực hiện phép toán cơ bản.',
-            '<b>Tốt nhất</b> T<sub>best</sub>(n): dữ liệu thuận lợi nhất; <b>xấu nhất</b> T<sub>worst</sub>(n): bất lợi nhất; <b>trung bình</b> T<sub>avg</sub>(n): kỳ vọng trên mọi bộ dữ liệu.',
+            '<b>Độ phức tạp</b> T(n) = số lần thực hiện <b>phép toán cơ bản</b> (so sánh, gán, cộng, nhân…), tính theo kích thước dữ liệu n.',
+            '<b>Ba trường hợp</b>: tốt nhất (dữ liệu thuận lợi nhất), xấu nhất (bất lợi nhất), trung bình. Không nói gì thì xét <b>xấu nhất</b>.',
           ]),
           TB(
             ['Cấu trúc', 'Cách tính'],
             [
-              ['Lệnh đơn (gán, so sánh, đọc/ghi)', 'O(1)'],
-              ['Dãy lệnh S1; S2', 'T1 + T2 ⇒ O(max(f1, f2)) (quy tắc cộng)'],
+              ['Lệnh đơn', 'O(1)'],
+              ['Các lệnh nối tiếp', 'Cộng lại, lấy bậc lớn nhất'],
               ['if C then S1 else S2', 'T(C) + max(T(S1), T(S2))'],
-              ['Vòng lặp k lần, thân tốn T(thân)', 'k × T(thân) (quy tắc nhân)'],
-              ['Vòng lặp lồng phụ thuộc', 'Dùng tổng Σ: Σ<sub>i=1..n</sub> i = n(n+1)/2, Σ i² = n(n+1)(2n+1)/6'],
-              ['Biến chạy nhân/chia 2 (i ← 2i, i ← i/2)', '⌊log₂n⌋ + 1 lần ⇒ O(log n)'],
+              ['Vòng lặp', 'Cộng số phép toán của từng lần lặp: Σ (Σi = n(n+1)/2, Σi² = n(n+1)(2n+1)/6)'],
+              ['Biến lặp nhân/chia 2', '⌊log₂n⌋ + 1 lần ⇒ O(log n)'],
             ],
           ),
         ],
       },
       {
-        title: '2. Ký hiệu O, Ω, Θ (định nghĩa để chứng minh)',
+        title: '2. Ký hiệu O, Ω, Θ',
         blocks: [
-          F('f(n) = O(g(n)) ⇔ ∃ c &gt; 0, n₀: 0 ≤ f(n) ≤ c·g(n) ∀ n ≥ n₀ &nbsp;&nbsp;(chặn trên)'),
-          F('f(n) = Ω(g(n)) ⇔ ∃ c &gt; 0, n₀: f(n) ≥ c·g(n) ≥ 0 ∀ n ≥ n₀ &nbsp;&nbsp;(chặn dưới)'),
-          F('f(n) = Θ(g(n)) ⇔ ∃ c₁, c₂ &gt; 0, n₀: c₁·g(n) ≤ f(n) ≤ c₂·g(n) ∀ n ≥ n₀ &nbsp;&nbsp;(chặn chặt)'),
-          P('<b>Dùng giới hạn</b> (nhanh khi so sánh 2 hàm): đặt L = lim<sub>n→∞</sub> f(n)/g(n).'),
-          L([
-            'L = 0 ⇒ f = O(g) nhưng f ≠ Θ(g) (f tăng chậm hơn hẳn).',
-            '0 &lt; L &lt; ∞ ⇒ f = Θ(g).',
-            'L = ∞ ⇒ f = Ω(g) nhưng f ≠ O(g).',
-          ]),
-          TIP('Đa thức bậc k: a<sub>k</sub>n<sup>k</sup> + … + a₀ = Θ(n<sup>k</sup>) (a<sub>k</sub> &gt; 0). log<sub>a</sub>n = Θ(log<sub>b</sub>n) với mọi cơ số a, b &gt; 1 nên thường bỏ cơ số.'),
+          F('f = O(g) ⇔ ∃ c &gt; 0, n₀: f(n) ≤ c·g(n) ∀ n ≥ n₀ &nbsp;(cận trên)'),
+          F('f = Ω(g) ⇔ ∃ c &gt; 0, n₀: f(n) ≥ c·g(n) ∀ n ≥ n₀ &nbsp;(cận dưới)'),
+          F('f = Θ(g) ⇔ ∃ c₁, c₂ &gt; 0, n₀: c₁·g(n) ≤ f(n) ≤ c₂·g(n) ∀ n ≥ n₀ &nbsp;(cùng bậc)'),
+          P('<b>So sánh nhanh</b> bằng L = lim f(n)/g(n): L = 0 ⇒ f nhỏ hơn hẳn g; 0 &lt; L &lt; ∞ ⇒ f = Θ(g); L = ∞ ⇒ f lớn hơn hẳn g.'),
         ],
       },
       {
         title: '3. Thứ tự các lớp độ phức tạp',
         blocks: [
-          F('1 &lt; log n &lt; √n &lt; n &lt; n log n &lt; n² &lt; n³ &lt; 2ⁿ &lt; n! &lt; nⁿ'),
+          F('O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(n³) &lt; O(2ⁿ) &lt; O(n!)'),
           TB(
-            ['Tên', 'Ký hiệu', 'n = 8', 'n = 16', 'Ví dụ'],
+            ['Lớp', 'Ví dụ'],
             [
-              ['Hằng (constant)', 'O(1)', '1', '1', 'Truy cập a[i]'],
-              ['Logarit (logarithmic)', 'O(log n)', '3', '4', 'Tìm kiếm nhị phân'],
-              ['Tuyến tính (linear)', 'O(n)', '8', '16', 'Tìm kiếm tuần tự, tìm max'],
-              ['n log n (linearithmic)', 'O(n log n)', '24', '64', 'MergeSort, QuickSort (TB), Heapsort'],
-              ['Bình phương (quadratic)', 'O(n²)', '64', '256', 'Sắp xếp chọn, nổi bọt, chèn'],
-              ['Lập phương (cubic)', 'O(n³)', '512', '4096', 'Nhân ma trận thường, Floyd'],
-              ['Mũ (exponential)', 'O(2ⁿ)', '256', '65 536', 'Liệt kê tập con, Tháp Hà Nội'],
-              ['Giai thừa (factorial)', 'O(n!)', '40 320', '≈ 2.1·10¹³', 'Liệt kê hoán vị, TSP vét cạn'],
+              ['Logarithmic O(log n)', 'Tìm kiếm nhị phân'],
+              ['Linear O(n)', 'Tìm kiếm tuần tự, tìm max'],
+              ['Linearithmic O(n log n)', 'MergeSort, QuickSort (trung bình)'],
+              ['Quadratic O(n²)', 'Sắp xếp chọn, nổi bọt, chèn'],
+              ['Cubic O(n³)', 'Nhân ma trận thường'],
+              ['Exponential O(2ⁿ)', 'Liệt kê tập con, tháp Hà Nội'],
+              ['Factorial O(n!)', 'Liệt kê hoán vị'],
             ],
           ),
         ],
@@ -230,13 +213,11 @@ export const CHAPTERS = [
         title: '4. Ước lượng bằng thực nghiệm',
         blocks: [
           OL([
-            'Cài đặt thuật toán, thêm <b>biến đếm</b> phép toán cơ bản (hoặc đo thời gian bằng đồng hồ).',
-            'Cho chạy với n = 1, 2, …, 8 (hoặc n tăng gấp đôi: 1000, 2000, 4000...). Ghi lại kết quả vào bảng.',
-            'Nhận xét tỉ số T(2n)/T(n): ≈ 2 ⇒ O(n); ≈ 4 ⇒ O(n²); ≈ 8 ⇒ O(n³); tăng thêm 1 lượng hằng ⇒ O(log n); bình phương ⇒ O(2ⁿ).',
-            'So khớp bảng với hàm dự đoán (ví dụ n(n+1)/2) để kết luận.',
+            'Cài đặt thuật toán, thêm biến <b>đếm</b> phép toán cơ bản (hoặc đo thời gian).',
+            'Chạy với n tăng dần (1, 2, …, 8 hoặc 1000, 2000, 4000…), ghi kết quả vào bảng.',
+            'Xem tỉ số T(2n)/T(n): ≈ 2 ⇒ O(n); ≈ 4 ⇒ O(n²); ≈ 8 ⇒ O(n³).',
           ]),
-          CODE(CPP_TIMING, 'Code C++ đo thời gian chạy và đếm phép toán'),
-          CODE(PY_TIMING, 'Code Python tương đương'),
+          CODE(CPP_TIMING, 'Code C++ đo thời gian và đếm phép toán'),
         ],
       },
     ],
@@ -368,56 +349,44 @@ for i = 1 to n do
     no: 2,
     title: 'Đệ quy & độ phức tạp đệ quy',
     exam: 'Câu 2 (2 điểm)',
-    summary: 'Thiết kế thuật toán đệ quy, lập và giải hệ thức truy hồi (thế lặp, cây đệ quy, định lý Master), khử đệ quy, ước lượng thực nghiệm.',
+    summary: 'Khái niệm, các bước thiết kế đệ quy, 4 loại đệ quy, lập và giải hệ thức truy hồi, khử đệ quy.',
     sections: [
       {
-        title: '1. Cấu trúc một thuật toán đệ quy',
+        title: '1. Khái niệm và thiết kế',
         blocks: [
-          L([
-            '<b>Phần neo (điểm dừng)</b>: trường hợp nhỏ giải trực tiếp (n = 0, n = 1, mảng rỗng...).',
-            '<b>Phần đệ quy</b>: đưa bài toán kích thước n về bài toán cùng dạng nhỏ hơn (n − 1, n/2...).',
-            'Thiết kế: (1) tham số hóa bài toán theo n; (2) tìm trường hợp suy biến; (3) tìm cách tách bài toán kích thước n thành bài toán nhỏ hơn rồi ghép kết quả.',
+          P('<b>Đệ quy</b>: thuật toán được xây dựng dựa trên <b>chính nó</b> (gọi lại chính nó với dữ liệu nhỏ hơn).'),
+          P('<b>Các bước thiết kế</b>:'),
+          OL([
+            'Xác định <b>trường hợp cơ sở</b> (điểm dừng): đã biết lời giải, ví dụ n = 0, mảng rỗng.',
+            'Xác định <b>bước đệ quy</b>: đưa bài toán kích thước n về bài toán cùng dạng nhỏ hơn (n − 1, n/2…).',
+            'Bảo đảm tham số <b>giảm dần</b> và đạt tới điểm dừng ⇒ thuật toán luôn dừng.',
           ]),
-          CODE(`function GiaiThua(n)
-  if n = 0 then return 1             // phần neo
-  return n * GiaiThua(n − 1)         // phần đệ quy
-// T(n) = T(n − 1) + 1, T(0) = 1 ⇒ T(n) = n + 1 = Θ(n)`),
+          TB(
+            ['Loại', 'Ví dụ'],
+            [
+              ['Đệ quy đơn (1 lời gọi)', 'xⁿ = x·xⁿ⁻¹, giai thừa'],
+              ['Đệ quy nhiều nhánh', 'Fibonacci: F(n) = F(n−1) + F(n−2)'],
+              ['Đệ quy tương hỗ', 'even(n) = odd(n−1), odd(n) = even(n−1)'],
+              ['Đệ quy lồng', 'Ackermann: A(m−1, A(m, n−1))'],
+            ],
+          ),
         ],
       },
       {
-        title: '2. Giải hệ thức truy hồi',
+        title: '2. Đánh giá thời gian chạy',
         blocks: [
-          H('a) Phương pháp thế (lặp)'),
-          P('Thay liên tiếp T(n − 1), T(n − 2)... cho đến điểm dừng rồi cộng lại. Ví dụ T(n) = T(n − 1) + n, T(1) = 1:'),
-          F('T(n) = T(n−1) + n = T(n−2) + (n−1) + n = … = T(1) + 2 + 3 + … + n = n(n+1)/2 = Θ(n²)'),
-          H('b) Định lý thợ (Master) — cho T(n) = a·T(n/b) + f(n), a ≥ 1, b &gt; 1'),
+          P('Lập <b>hệ thức truy hồi</b> T(n) = (số lời gọi con)·T(kích thước con) + chi phí còn lại, rồi <b>thế liên tiếp</b> đến điểm dừng. Ví dụ T(n) = T(n − 1) + n:'),
+          F('T(n) = T(n−1) + n = T(n−2) + (n−1) + n = … = 1 + 2 + … + n = n(n+1)/2 = Θ(n²)'),
           TB(
-            ['Trường hợp', 'Điều kiện', 'Kết quả'],
+            ['Hệ thức', 'Kết quả', 'Ví dụ'],
             [
-              ['1', 'f(n) = O(n<sup>log<sub>b</sub>a − ε</sup>)', 'T(n) = Θ(n<sup>log<sub>b</sub>a</sup>)'],
-              ['2', 'f(n) = Θ(n<sup>log<sub>b</sub>a</sup>)', 'T(n) = Θ(n<sup>log<sub>b</sub>a</sup> · log n)'],
-              ['3', 'f(n) = Ω(n<sup>log<sub>b</sub>a + ε</sup>) và a·f(n/b) ≤ c·f(n), c &lt; 1', 'T(n) = Θ(f(n))'],
-            ],
-          ),
-          TB(
-            ['Hệ thức', 'a, b, n<sup>log<sub>b</sub>a</sup>', 'Kết quả', 'Thuật toán'],
-            [
-              ['T(n) = T(n/2) + 1', '1, 2, n⁰ = 1 (TH2)', 'Θ(log n)', 'Tìm kiếm nhị phân'],
-              ['T(n) = 2T(n/2) + 1', '2, 2, n (TH1)', 'Θ(n)', 'Tìm max chia đôi'],
-              ['T(n) = 2T(n/2) + n', '2, 2, n (TH2)', 'Θ(n log n)', 'MergeSort, QuickSort tốt nhất'],
-              ['T(n) = 7T(n/2) + n²', '7, 2, n^2.81 (TH1)', 'Θ(n^2.81)', 'Strassen'],
-              ['T(n) = 8T(n/2) + n²', '8, 2, n³ (TH1)', 'Θ(n³)', 'Nhân ma trận chia khối'],
-              ['T(n) = 2T(n/2) + n²', '2, 2, n (TH3)', 'Θ(n²)', ''],
-            ],
-          ),
-          H('c) Các hệ thức không chia đôi (thuộc lòng)'),
-          TB(
-            ['Hệ thức', 'Nghiệm', 'Ví dụ'],
-            [
-              ['T(n) = T(n − 1) + c', 'Θ(n)', 'Giai thừa, tổng mảng, tổng số lẻ'],
-              ['T(n) = T(n − 1) + n', 'Θ(n²)', 'Sắp xếp chọn đệ quy, QuickSort xấu nhất'],
-              ['T(n) = 2T(n − 1) + 1', '2ⁿ − 1 = Θ(2ⁿ)', 'Tháp Hà Nội'],
-              ['T(n) = T(n − 1) + T(n − 2) + 1', 'Θ(φⁿ) ≈ Θ(1.618ⁿ)', 'Fibonacci đệ quy thường'],
+              ['T(n) = T(n − 1) + 1', 'Θ(n)', 'Giai thừa, tổng mảng, tổng số lẻ'],
+              ['T(n) = T(n − 1) + n', 'Θ(n²)', 'QuickSort xấu nhất'],
+              ['T(n) = 2T(n − 1) + 1', 'Θ(2ⁿ)', 'Tháp Hà Nội'],
+              ['T(n) = T(n − 1) + T(n − 2) + 1', 'Θ(1.618ⁿ)', 'Fibonacci đệ quy'],
+              ['T(n) = T(n/2) + 1', 'Θ(log n)', 'Tìm kiếm nhị phân'],
+              ['T(n) = 2T(n/2) + 1', 'Θ(n)', 'Tìm max chia đôi'],
+              ['T(n) = 2T(n/2) + n', 'Θ(n log n)', 'MergeSort'],
             ],
           ),
         ],
@@ -426,17 +395,10 @@ for i = 1 to n do
         title: '3. Khử đệ quy',
         blocks: [
           L([
-            '<b>Đệ quy đuôi</b> (lời gọi đệ quy là lệnh cuối) ⇒ thay bằng vòng lặp while, cập nhật tham số.',
-            '<b>Đệ quy tuyến tính</b> (tính từ dưới lên được) ⇒ dùng vòng for và biến tích lũy (giai thừa, Fibonacci, tổng).',
-            '<b>Đệ quy tổng quát</b> (nhiều lời gọi: QuickSort, duyệt cây) ⇒ dùng <b>ngăn xếp (stack)</b> tự quản lý để lưu các tham số chờ xử lý.',
+            '<b>Đệ quy đuôi</b> (lời gọi là lệnh cuối) ⇒ thay bằng vòng lặp while.',
+            '<b>Tính được từ dưới lên</b> (giai thừa, Fibonacci, tổng) ⇒ dùng vòng for và biến tích lũy.',
+            '<b>Nhiều lời gọi</b> (QuickSort, duyệt cây) ⇒ dùng <b>ngăn xếp (stack)</b> lưu các tham số chờ xử lý.',
           ]),
-          CODE(`procedure QuickSortKhuDeQuy(a, n)          // dùng stack lưu cặp (l, r)
-  Push(S, (1, n))
-  while S ≠ ∅ do
-    (l, r) ← Pop(S)
-    if l < r then
-      phân hoạch đoạn [l..r] với chốt x như bản đệ quy → được i, j
-      Push(S, (l, j)) ; Push(S, (i, r))`, 'Khử đệ quy bằng ngăn xếp (QuickSort)'),
         ],
       },
     ],
@@ -825,14 +787,13 @@ function FibLap(n)                    // khử đệ quy
     no: 5,
     title: 'Tham lam (Greedy)',
     exam: 'Câu 3 (2 điểm) — 1 trong 2: Tham lam / QHĐ',
-    summary: 'Chọn phương án tốt nhất tại mỗi bước. Kruskal, ba lô từng phần, đổi tiền, mã Huffman, Dijkstra, Activity selection (thuê xe), Bin Packing.',
+    summary: 'Khái niệm, 4 bước, điều kiện áp dụng. Kruskal, ba lô từng phần, đổi tiền, mã Huffman, Dijkstra, Activity selection (thuê xe), Bin Packing.',
     sections: [
       {
         title: '1. Giải thích thuật toán tham lam',
         blocks: [
           PART('a) Khái niệm', [
-            P('<b>Thuật toán tham lam</b> xây dựng lời giải <b>từng bước</b>; ở mỗi bước chọn phương án <b>tốt nhất tại thời điểm đó</b> (tối ưu cục bộ), <b>không quay lại</b> xem xét quyết định đã chọn, với hy vọng thu được lời giải <b>tối ưu toàn cục</b>.'),
-            P('Khác với chia để trị và quy hoạch động (giải mọi bài toán con), tham lam <b>chỉ giải một bài toán con</b> ở mỗi bước — bài toán con ứng với lựa chọn tốt nhất.'),
+            P('<b>Tham lam</b>: xây dựng lời giải <b>từng bước</b>; mỗi bước chọn phương án <b>tốt nhất tại thời điểm đó</b> và <b>không quay lại</b> xem xét, với hy vọng thu được lời giải tối ưu.'),
           ]),
           PART('b) Các bước', [
             OL([
@@ -841,90 +802,33 @@ function FibLap(n)                    // khử đệ quy
               '<b>Lần lượt chọn</b> ứng viên tốt nhất; nếu thỏa ràng buộc thì đưa vào lời giải, không thì bỏ qua.',
               '<b>Dừng</b> khi đã có lời giải hoặc hết ứng viên.',
             ]),
-            CODE(`greedy(C: tập ứng viên)                          // slide 6
-begin
-   S = ∅                                         // S là lời giải
-   while (C ≠ ∅ and S chưa là lời giải) do
-      x = choose(C)                              // chọn theo tiêu chí tham lam
-      C = C − {x}
-      if (S ∪ {x} có thể là lời giải) then S = S ∪ {x}
-      endif
-   endwhile
-   if (S là lời giải) then return S
-   else return 0                                 // không tìm được lời giải
-   endif
-end`, 'Cấu trúc tổng quát'),
           ]),
           PART('Ví dụ', [
-            P('<b>Thuê xe (Activity selection)</b>: một xe, nhiều yêu cầu thuê (giờ bắt đầu s, giờ kết thúc f); phục vụ nhiều khách nhất.'),
-            L([
-              '<b>Ứng viên</b>: các yêu cầu thuê.',
-              '<b>Tiêu chí</b>: yêu cầu có <b>giờ kết thúc sớm nhất</b> (sắp f tăng dần).',
-              '<b>Điều kiện nhận</b>: yêu cầu bắt đầu sau khi yêu cầu vừa chọn kết thúc: f(a<sub>i</sub>) ≤ s(a<sub>j</sub>).',
-              '<b>Kết quả</b>: tối ưu, O(n log n).',
-            ]),
             TB(
-              ['Tiêu chí thử (slide 6)', 'Phản ví dụ', 'Tham lam chọn', 'Tối ưu', 'Kết luận'],
+              ['Bài toán', 'Ứng viên', 'Tiêu chí tham lam', 'Ràng buộc', 'Tối ưu?'],
               [
-                ['Thời gian thuê <b>ngắn nhất</b>', 'A(0, 5), B(4, 7), C(6, 11)', 'B (ngắn nhất, trùng A và C) ⇒ 1 khách', 'A, C ⇒ 2 khách', '<span class="bad">Không tối ưu</span>'],
-                ['Bắt đầu <b>sớm nhất</b>', 'A(0, 10), B(1, 3), C(4, 6)', 'A (trùng B và C) ⇒ 1 khách', 'B, C ⇒ 2 khách', '<span class="bad">Không tối ưu</span>'],
-                ['Kết thúc <b>sớm nhất</b>', '—', '—', '—', '<b class="ok">Tối ưu</b> (chứng minh ở mục e)'],
+                ['Thuê xe (Activity selection)', 'yêu cầu thuê', 'kết thúc <b>sớm nhất</b>', 'không trùng giờ', '<b class="ok">Có</b>'],
+                ['Ba lô từng phần', 'đồ vật', 'v/w <b>lớn nhất</b>', 'không vượt W', '<b class="ok">Có</b>'],
+                ['Ba lô 0/1', 'đồ vật', 'v/w lớn nhất', 'không vượt W', '<span class="bad">Không</span> (dùng QHĐ)'],
+                ['Đổi tiền', 'mệnh giá', 'mệnh giá <b>lớn nhất</b>', 'không vượt S', 'Tùy hệ tiền ({1, 3, 4}, S = 6: sai)'],
+                ['Xe tải chở nhiều thùng', 'thùng hàng', 'thùng <b>nhẹ nhất</b>', 'không vượt tải', '<b class="ok">Có</b>'],
+                ['Kruskal', 'cạnh', 'trọng số <b>nhỏ nhất</b>', 'không tạo chu trình', '<b class="ok">Có</b>'],
               ],
             ),
-            P('<b>Ba lô từng phần</b> (được lấy một phần đồ vật):'),
-            L([
-              '<b>Ứng viên</b>: các đồ vật. <b>Tiêu chí</b>: tỉ số giá trị/trọng lượng v/w <b>giảm dần</b>.',
-              '<b>Điều kiện nhận</b>: còn chỗ thì lấy hết; không đủ chỗ thì lấy một phần vừa đầy ba lô.',
-              '<b>Kết quả</b>: tối ưu. (Ba lô <b>0/1</b> — không được chia — thì tiêu chí này <b>không</b> tối ưu, phải dùng QHĐ.)',
-            ]),
-            P('<b>Đổi tiền</b> (ít đồng nhất):'),
-            L([
-              '<b>Ứng viên</b>: các mệnh giá. <b>Tiêu chí</b>: mệnh giá <b>lớn nhất</b> trước, lấy nhiều nhất có thể (S div c).',
-              '<b>Kết quả</b>: tối ưu với hệ tiền thông dụng {1, 2, 5, 10, …}; <b>không</b> tối ưu với {1, 3, 4}, S = 6: tham lam 4 + 1 + 1 (3 đồng), tối ưu 3 + 3 (2 đồng).',
-            ]),
-            P('<b>Kruskal</b> (cây khung nhỏ nhất):'),
-            L([
-              '<b>Ứng viên</b>: các cạnh. <b>Tiêu chí</b>: cạnh có trọng số <b>nhỏ nhất</b>.',
-              '<b>Điều kiện nhận</b>: cạnh không tạo chu trình với các cạnh đã chọn. Dừng khi đủ n − 1 cạnh. <b>Kết quả</b>: tối ưu.',
-            ]),
           ]),
           PART('c) Điều kiện áp dụng', [
-            OL([
-              'Bài toán <b>tối ưu</b>, lời giải được xây dựng dần từ các ứng viên.',
-              '<b>Tính chất lựa chọn tham lam</b>: lựa chọn tốt nhất cục bộ ở mỗi bước dẫn tới lời giải tối ưu toàn cục.',
-              '<b>Cấu trúc con tối ưu</b>: sau khi chọn, phần còn lại là bài toán con cùng dạng, và lời giải tối ưu chứa lời giải tối ưu của bài toán con.',
-              'Nếu không có hai tính chất trên, tham lam chỉ cho <b>lời giải gần đúng</b> (vẫn dùng được khi cần nhanh, ví dụ Bin Packing).',
+            L([
+              '<b>Tính chất lựa chọn tham lam</b>: chọn tốt nhất ở từng bước dẫn tới tối ưu toàn cục.',
+              '<b>Cấu trúc con tối ưu</b>: sau khi chọn, phần còn lại là bài toán con cùng dạng.',
+              'Không thỏa thì tham lam chỉ cho lời giải <b>gần đúng</b>.',
             ]),
           ]),
-          PART('d) Ưu điểm, nhược điểm và độ phức tạp', [
-            TB(
-              ['Ưu điểm (slide 6)', 'Nhược điểm (slide 6)'],
-              [['Dễ thiết kế', 'Không phải lúc nào cũng cho lời giải tối ưu'], ['Dễ cài đặt', 'Khó chứng minh thuật toán cho lời giải tối ưu'], ['Độ phức tạp thấp', '']],
-            ),
-            P('Độ phức tạp thường bị chi phối bởi bước <b>sắp xếp</b> ứng viên: O(n log n), cộng một lần duyệt O(n).'),
-          ]),
-          PART('e) Chứng minh tối ưu / không tối ưu', [
-            P('<b>Chứng minh không tối ưu</b>: chỉ cần <b>một phản ví dụ</b> (như bảng thuê xe, đổi tiền {1, 3, 4} ở trên).'),
-            P('<b>Chứng minh tối ưu</b> bằng <b>kỹ thuật hoán đổi</b> (slide 6, bài thuê xe):'),
-            OL([
-              'Gọi S = {x₁, …, x<sub>p</sub>} là lời giải tham lam, G = {y₁, …, y<sub>q</sub>} (q ≥ p) là một lời giải tối ưu; cả hai sắp theo giờ kết thúc tăng dần.',
-              'Gọi k là vị trí đầu tiên x<sub>k</sub> ≠ y<sub>k</sub>. Vì tham lam chọn x<sub>k</sub> kết thúc sớm nhất nên f(x<sub>k</sub>) ≤ f(y<sub>k</sub>) ≤ s(y<sub>k+1</sub>).',
-              'Thay y<sub>k</sub> bằng x<sub>k</sub> trong G được G′ vẫn hợp lệ, cùng số phần tử ⇒ G′ cũng tối ưu và giống S nhiều hơn.',
-              'Lặp lại ⇒ được G″ chứa S, |G″| = |G|. Nếu G″ còn yêu cầu ngoài S thì tham lam đã chọn nó ⇒ mâu thuẫn. Vậy G″ = S, p = q: <b>S tối ưu</b>.',
+          PART('d) Ưu, nhược điểm', [
+            L([
+              '<b>Ưu</b>: dễ thiết kế, dễ cài đặt, nhanh (thường O(n log n) do sắp xếp).',
+              '<b>Nhược</b>: không phải lúc nào cũng tối ưu; khó chứng minh tối ưu.',
+              'Chứng minh <b>không tối ưu</b>: chỉ cần 1 phản ví dụ. Chứng minh <b>tối ưu</b>: thay dần lời giải tối ưu bằng lựa chọn tham lam mà không làm kết quả xấu đi (kỹ thuật hoán đổi).',
             ]),
-          ]),
-          PART('f) So sánh với chia để trị và quy hoạch động', [
-            TB(
-              ['', 'Chia để trị', 'Quy hoạch động', 'Tham lam'],
-              [
-                ['Giải bài toán con', 'Tất cả (độc lập)', 'Tất cả, mỗi bài 1 lần (lưu bảng)', '<b>Chỉ một</b> bài ở mỗi bước'],
-                ['Quay lại xem xét', 'Không cần', 'Có (so sánh mọi lựa chọn qua công thức)', '<b>Không</b>'],
-                ['Tối ưu', 'Đúng', 'Đúng (khi có cấu trúc con tối ưu)', '<b>Không chắc</b>, cần chứng minh'],
-                ['Độ phức tạp', 'Thường cao', 'Đa thức', '<b>Thấp</b> (thường O(n log n))'],
-                ['Thiết kế', 'Dễ', 'Khó', 'Dễ, nhưng khó chứng minh'],
-              ],
-            ),
-            TIP('<b>Trình bày bài thi tham lam</b>: (1) mô hình hóa — ứng viên, ràng buộc, mục tiêu; (2) nêu tiêu chí tham lam (thử vài tiêu chí, chỉ ra phản ví dụ cho tiêu chí sai); (3) viết thuật toán theo cấu trúc greedy(C); (4) chạy từng bước trên dữ liệu bằng bảng; (5) độ phức tạp và nhận xét tối ưu hay không.'),
           ]),
         ],
       },
@@ -989,118 +893,36 @@ end`, 'Cấu trúc tổng quát'),
     no: 6,
     title: 'Quay lui (Backtracking)',
     exam: 'Câu 4 (4 điểm) — 1 trong 2: Chia để trị / Quay lui',
-    summary: '4 bước phân tích, thủ tục Try(i), cây không gian trạng thái. Liệt kê dãy nhị phân, n hậu, tập con k phần tử, mê cung, chuỗi ký tự, hoán vị, ba lô 0/1.',
+    summary: 'Khái niệm, 4 bước thiết kế, các bước thực hiện, cây trạng thái. Liệt kê dãy nhị phân, n hậu, tập con k phần tử, mê cung, chuỗi ký tự, hoán vị, ba lô 0/1.',
     sections: [
       {
-        title: '1. Giải thích thuật toán quay lui (đệ quy quay lui)',
+        title: '1. Giải thích thuật toán quay lui',
         blocks: [
           PART('a) Khái niệm', [
-            P('<b>Quay lui (Backtracking)</b> là phương pháp <b>tìm kiếm vét cạn có hệ thống</b> trên <b>không gian trạng thái</b> (biểu diễn bằng cây) của bài toán. Nghiệm được xây dựng <b>từng thành phần một</b>; chỉ đi tiếp với các nghiệm bộ phận <b>hứa hẹn</b>; nếu mọi giá trị của thành phần đang xét đều không hứa hẹn thì <b>quay lui</b> về thành phần trước để thử giá trị khác.'),
-            P('Dạng bài thường gặp: tìm các vector s = (s₁, s₂, …, sₙ) ∈ A₁ × A₂ × … × Aₙ (A<sub>k</sub> là tập giá trị của thành phần k) thỏa một số ràng buộc.'),
-            L([
-              '<b>Nghiệm bộ phận</b>: (s₁, …, s<sub>k</sub>) với k &lt; n — mới chọn được k thành phần đầu.',
-              '<b>Hứa hẹn (promising)</b>: nghiệm bộ phận còn có thể mở rộng thành nghiệm cuối cùng; ngược lại là <b>không hứa hẹn</b> và bị loại (cắt nhánh).',
-              '<b>Cây không gian trạng thái</b>: gốc = trạng thái ban đầu (chưa chọn gì); mỗi nút = một nghiệm bộ phận hứa hẹn; lá = nghiệm cuối cùng hoặc nghiệm bộ phận không hứa hẹn.',
-              'Tìm nghiệm = <b>duyệt theo chiều sâu</b> (DFS) trên cây; gặp lá thì kiểm tra ràng buộc (có thể thêm điều kiện để chọn nghiệm tối ưu).',
-            ]),
+            P('<b>Quay lui</b>: vét cạn có hệ thống trên cây trạng thái. Nghiệm được xây dựng <b>từng thành phần</b> s₁, s₂, …; thành phần nào hợp lệ thì đi tiếp, không hợp lệ thì <b>cắt nhánh</b>; thử hết giá trị ở bước k thì <b>quay lui</b> về bước k − 1 để thử giá trị khác.'),
           ]),
           PART('b) Bốn bước thiết kế (slide 7)', [
             OL([
-              '<b>Chọn cách biểu diễn nghiệm</b>: vector s = (s₁, s₂, …, sₙ).',
-              '<b>Xây dựng các tập A₁, A₂, …, Aₙ</b> (giá trị có thể của từng thành phần) và <b>thứ tự xét</b> các phần tử.',
-              '<b>Xây dựng điều kiện tiếp tục</b> từ ràng buộc của bài toán: khi nào nghiệm bộ phận (s₁, …, s<sub>k</sub>) là hứa hẹn.',
-              '<b>Chọn tiêu chí xác định nghiệm cuối cùng</b>: khi nào nghiệm bộ phận là một nghiệm (thường k = n).',
+              '<b>Biểu diễn nghiệm</b>: vector s = (s₁, s₂, …, sₙ).',
+              '<b>Tập ứng cử viên A<sub>k</sub></b>: các giá trị có thể của s<sub>k</sub> và thứ tự thử.',
+              '<b>Điều kiện tiếp tục</b> (hợp lệ): khi nào nghiệm bộ phận (s₁, …, s<sub>k</sub>) còn đi tiếp được.',
+              '<b>Điều kiện nghiệm</b>: khi nào có một nghiệm đầy đủ (thường k = n) ⇒ ghi nhận.',
             ]),
           ]),
-          PART('c) Cấu trúc tổng quát: đệ quy và lặp', [
-            CODE(BT_TEMPLATE, 'Dạng đệ quy — Recursive-backtracking (slide 7)'),
-            L([
-              'Mỗi lời gọi Recursive-backtracking(k) phụ trách <b>thành phần thứ k</b>; vòng for thử lần lượt mọi giá trị trong A<sub>k</sub>.',
-              'Giá trị hứa hẹn ⇒ gọi đệ quy k + 1 (<b>đi sâu</b> xuống cây).',
-              'Khi vòng for thử hết giá trị và hàm kết thúc, chương trình trở về lời gọi k − 1 để thử giá trị tiếp theo — đó chính là bước <b>quay lui</b>.',
-              'Nếu có dùng mảng đánh dấu (ví dụ used[] trong hoán vị) thì phải <b>bỏ đánh dấu</b> sau lời gọi đệ quy để trả lại trạng thái trước đó.',
-            ]),
-            CODE(`Iterative-backtracking(A1, A2, ..., An)          // slide 7
-begin
-   k = 1 ; i[k] = 0
-   while (k > 0) do
-      i[k] = i[k] + 1 ; v = false
-      while (v = false and i[k] ≤ |Ak|) do          // tìm giá trị hứa hẹn tiếp theo
-         s[k] = a[k][i[k]]
-         if ((s1, ..., sk) hứa hẹn) then v = true
-         else i[k] = i[k] + 1 endif
-      endwhile
-      if (v = true) then
-         if (s = (s1, ..., sk) là nghiệm cuối cùng) then process(s)
-         else k = k + 1 ; i[k] = 0 endif           // xây thành phần tiếp theo
-      else k = k − 1 endif                          // QUAY LUI
-   endwhile
-end`, 'Dạng lặp — Iterative-backtracking (slide 7)'),
-          ]),
-          PART('Ví dụ', [
-            P('<b>Hoán vị của {1, 2, …, n}</b> (ví dụ của slide 7):'),
-            L([
-              '<b>Biểu diễn</b>: s = (s₁, …, sₙ), s<sub>i</sub> ≠ s<sub>j</sub> với i ≠ j.',
-              '<b>Tập A<sub>k</sub></b> = {1, 2, …, n} với mọi k, xét tăng dần.',
-              '<b>Điều kiện tiếp tục</b>: s<sub>i</sub> ≠ s<sub>k</sub> với mọi i &lt; k (chưa dùng).',
-              '<b>Nghiệm cuối cùng</b>: k = n. Cây n = 3: (*,*,*) → (1,*,*), (2,*,*), (3,*,*) → … → 6 lá (1,2,3), (1,3,2), (2,1,3), (2,3,1), (3,1,2), (3,2,1).',
-            ]),
-            P('<b>Dãy nhị phân độ dài n</b>:'),
-            L([
-              '<b>Biểu diễn</b>: s = (s₁, …, sₙ), s<sub>k</sub> là bit thứ k. <b>A<sub>k</sub></b> = {0, 1}, xét 0 trước.',
-              '<b>Điều kiện tiếp tục</b>: luôn đúng (không ràng buộc). Biến thể "không chứa 00": không được có s<sub>k−1</sub> = s<sub>k</sub> = 0.',
-              '<b>Nghiệm cuối cùng</b>: k = n. Có 2ⁿ nghiệm.',
-            ]),
-            P('<b>n quân hậu</b>:'),
-            L([
-              '<b>Biểu diễn</b>: hậu k đặt ở hàng k ⇒ s<sub>k</sub> = cột của hậu k. <b>A<sub>k</sub></b> = {1, …, n}.',
-              '<b>Điều kiện tiếp tục</b>: với mọi i &lt; k: s<sub>i</sub> ≠ s<sub>k</sub> (khác cột) và |i − k| ≠ |s<sub>i</sub> − s<sub>k</sub>| (khác đường chéo).',
-              '<b>Nghiệm cuối cùng</b>: k = n. 4 hậu có 2 nghiệm: (2, 4, 1, 3) và (3, 1, 4, 2).',
-            ]),
-            P('<b>Ba lô 0/1 / tập con có tổng W</b>:'),
-            L([
-              '<b>Biểu diễn</b>: s<sub>k</sub> = 1 nếu chọn phần tử k, 0 nếu không. <b>A<sub>k</sub></b> = {0, 1}.',
-              '<b>Điều kiện tiếp tục</b>: tổng trọng lượng các phần tử đã chọn ≤ W.',
-              '<b>Nghiệm cuối cùng</b>: k = n; ba lô thì so sánh giá trị với best-value để giữ nghiệm tốt nhất.',
-            ]),
-            TB(
-              ['Bước', 'Lời gọi', 'Thử', 'Kết quả'],
-              [
-                ['1', 'BT(1)', 's₁ = 0', 'hứa hẹn ⇒ gọi BT(2)'],
-                ['2', 'BT(2)', 's₂ = 0', 'đủ n = 2 ⇒ in <b>00</b>'],
-                ['3', 'BT(2)', 's₂ = 1', 'in <b>01</b>; hết giá trị ⇒ <b>quay lui</b> về BT(1)'],
-                ['4', 'BT(1)', 's₁ = 1', 'hứa hẹn ⇒ gọi BT(2)'],
-                ['5', 'BT(2)', 's₂ = 0, rồi 1', 'in <b>10</b>, <b>11</b>; quay lui về BT(1), hết giá trị ⇒ kết thúc'],
-              ],
-              { caption: 'Vết thực thi dãy nhị phân n = 2 — thấy rõ lúc nào "quay lui"' },
-            ),
-          ]),
-          PART('d) Điều kiện áp dụng', [
+          PART('c) Các bước thực hiện', [
             OL([
-              'Nghiệm biểu diễn được dưới dạng <b>vector</b> (s₁, …, sₙ), mỗi thành phần lấy giá trị trong một <b>tập hữu hạn</b> A<sub>k</sub>.',
-              'Kiểm tra được ràng buộc ngay trên <b>nghiệm bộ phận</b> (để cắt nhánh sớm).',
-              'Bài toán yêu cầu <b>liệt kê tất cả</b> nghiệm, tìm <b>một</b> nghiệm, hoặc tìm nghiệm <b>tối ưu</b> khi không có thuật toán tốt hơn (tham lam, QHĐ không áp dụng được).',
-              'Kích thước n <b>nhỏ</b>, vì độ phức tạp thường là hàm mũ.',
+              'Bắt đầu từ k = 1.',
+              'Thử lần lượt từng giá trị trong A<sub>k</sub> cho s<sub>k</sub>.',
+              'Hợp lệ: nếu k = n thì ghi nhận nghiệm, ngược lại sang k + 1. Không hợp lệ: thử giá trị tiếp theo.',
+              'Hết giá trị ở bước k thì quay lui về k − 1; dừng khi hết giá trị ở bước 1.',
             ]),
+            CODE(BT_TEMPLATE, 'Cấu trúc đệ quy (slide 7)'),
           ]),
-          PART('e) Độ phức tạp, ưu và nhược điểm', [
+          PART('d) Độ phức tạp, ưu và nhược điểm', [
             L([
-              'Độ phức tạp xấu nhất = <b>số nút của cây trạng thái</b>: dãy nhị phân O(2ⁿ), chuỗi từ k ký tự O(kⁿ), hoán vị O(n!), n hậu O(n!) — nhưng nhờ cắt nhánh thực tế nhỏ hơn nhiều.',
-              'Phân tích như slide: C(n) = k·C(n − 1) + d ⇒ C(n) = O(kⁿ).',
-              '<b>Ưu điểm</b>: tìm được <b>mọi</b> nghiệm, luôn đúng; dễ thiết kế theo khuôn 4 bước; tốt hơn vét cạn thô nhờ cắt các nhánh không hứa hẹn.',
-              '<b>Nhược điểm</b>: chậm (hàm mũ) khi n lớn; hiệu quả phụ thuộc nhiều vào điều kiện tiếp tục.',
+              'Độ phức tạp = số nút của cây trạng thái: thường O(2ⁿ), O(kⁿ), O(n!) (cắt nhánh giúp nhỏ hơn thực tế).',
+              '<b>Ưu</b>: tìm được <b>tất cả</b> nghiệm, dễ thiết kế theo 4 bước. <b>Nhược</b>: chậm khi n lớn.',
             ]),
-          ]),
-          PART('f) So sánh với các phương pháp khác', [
-            TB(
-              ['', 'Vét cạn thô', 'Quay lui', 'Tham lam', 'Quy hoạch động'],
-              [
-                ['Cách làm', 'Sinh hết mọi vector rồi mới kiểm tra', 'Xây từng thành phần, <b>cắt nhánh</b> ngay khi không hứa hẹn', 'Mỗi bước chọn 1 phương án tốt nhất, không quay lại', 'Giải mọi bài toán con một lần, lưu bảng'],
-                ['Kết quả', 'Mọi nghiệm', 'Mọi nghiệm / nghiệm tối ưu', '1 nghiệm, không chắc tối ưu', 'Nghiệm tối ưu'],
-                ['Độ phức tạp', 'Luôn bằng |A₁|·…·|Aₙ|', 'Hàm mũ, nhỏ hơn nhờ cắt nhánh', 'Thấp', 'Đa thức'],
-              ],
-            ),
-            TIP('<b>Trình bày bài thi quay lui</b>: (1) phân tích đủ 4 bước; (2) viết thuật toán theo cấu trúc Recursive-backtracking(k) kèm hàm kiểm tra promising; (3) vẽ cây trạng thái (đánh dấu nhánh bị cắt, nghiệm); (4) liệt kê các nghiệm; (5) nêu độ phức tạp.'),
           ]),
           TB(
             ['Bài toán', 's<sub>k</sub>', 'A<sub>k</sub>', 'Điều kiện tiếp tục', 'Số nghiệm'],
@@ -1112,7 +934,7 @@ end`, 'Dạng lặp — Iterative-backtracking (slide 7)'),
               ['n quân hậu', 'cột hậu ở hàng i', '{1..n}', 'cột, 2 đường chéo còn trống', '4 hậu: 2; 8 hậu: 92'],
               ['Mê cung', 'ô thứ i trên đường', '4 ô kề', 'trong bảng, không phải tường, chưa đi', '—'],
             ],
-            { caption: 'Tóm tắt 4 bước cho các bài quay lui thường gặp' },
+            { caption: 'Ví dụ: 4 bước cho các bài quay lui thường gặp' },
           ),
         ],
       },
