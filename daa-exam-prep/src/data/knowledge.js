@@ -989,4 +989,52 @@ function FibLap(n)                    // khử đệ quy
   },
 ];
 
+// ===== Lời giải ví dụ không viết code: bỏ mọi khối code, thay bằng các bước =====
+export const stripCode = (blocks) =>
+  blocks
+    .filter((b) => b && b.t !== 'code')
+    .map((b) => (b.t === 'part' ? { ...b, blocks: stripCode(b.blocks) } : b))
+    .filter((b) => !(b.t === 'part' && b.blocks.length === 0));
+
+const ALG = (items) => PART('Thuật toán', [OL(items)]);
+const BT4 = (rep, set, cond, fin) => PART('Bốn bước quay lui', [OL([`<b>Biểu diễn nghiệm</b>: ${rep}`, `<b>Tập ứng cử viên</b>: ${set}`, `<b>Điều kiện tiếp tục</b>: ${cond}`, `<b>Điều kiện nghiệm</b>: ${fin}`])]);
+const QS_STEPS = ALG([
+  '<b>Chia</b>: chọn chốt x (phần tử giữa), phân hoạch đoạn: bên trái gồm các phần tử ≤ x, bên phải gồm các phần tử ≥ x.',
+  '<b>Trị</b>: gọi QuickSort cho đoạn trái và đoạn phải (đoạn có ≤ 1 phần tử thì dừng).',
+  '<b>Kết hợp</b>: không cần — hai đoạn đã sắp thì cả mảng đã sắp.',
+]);
+const KRUSKAL_STEPS = ALG(['Sắp các cạnh theo trọng số tăng dần.', 'Lần lượt xét từng cạnh: không tạo chu trình với các cạnh đã chọn thì nhận, ngược lại bỏ.', 'Dừng khi đã chọn đủ n − 1 cạnh.']);
+const HUFF_STEPS = ALG(['Mỗi ký tự là một nút lá có trọng số = tần suất.', 'Lặp: lấy 2 nút có tần suất nhỏ nhất, ghép thành nút cha có tần suất = tổng.', 'Dừng khi chỉ còn 1 nút (gốc). Gán cạnh trái = 0, phải = 1; mã của ký tự = dãy bit từ gốc đến lá.']);
+const DIJ_STEPS = ALG(['d[s] = 0, các đỉnh khác d = ∞.', 'Lặp: chọn đỉnh u chưa xét có d[u] nhỏ nhất, đánh dấu đã xét.', 'Cập nhật các đỉnh kề v: d[v] = min(d[v], d[u] + w(u, v)), ghi lại đỉnh trước.', 'Dừng khi đã xét hết các đỉnh; lần ngược đỉnh trước để lấy đường đi.']);
+
+const STEPS = [
+  [/^Ví dụ 1 — Tổng các số lẻ/, null, [PART('Khử đệ quy', [OL(['s = 0.', 'Duyệt i = 1..n: nếu A[i] lẻ thì s = s + A[i].', 'Trả về s (vẫn Θ(n), bộ nhớ O(1)).'])])]],
+  [/^Ví dụ 2 — Tìm kiếm nhị phân đệ quy/, [ALG(['<b>Cơ sở</b>: l = r ⇒ trả về l.', '<b>Đệ quy</b>: m = (l + r)/2; nếu x ≤ A[m] thì tìm trong A[l..m], ngược lại tìm trong A[m+1..r].', '<b>Khử đệ quy</b>: lặp while l &lt; r, cập nhật r = m hoặc l = m + 1.'])]],
+  [/^Ví dụ 3 — Tháp Hà Nội/, [ALG(['<b>Cơ sở</b>: n = 1 ⇒ chuyển đĩa từ A sang C.', '<b>Đệ quy</b>: chuyển n − 1 đĩa A → B (qua C); chuyển đĩa n A → C; chuyển n − 1 đĩa B → C (qua A).'])]],
+  [/^Ví dụ 4 — Fibonacci: đệ quy thường/, [ALG(['<b>Đệ quy</b>: F(0) = F(1) = 1; F(n) = F(n − 1) + F(n − 2).', '<b>Khử đệ quy</b>: a = b = 1; lặp i = 2..n: c = a + b, a = b, b = c; trả về b.'])]],
+  [/^Ví dụ 5 — Tìm max bằng chia đôi/, [ALG(['<b>Cơ sở</b>: l = r ⇒ trả về A[l].', '<b>Đệ quy</b>: m = (l + r)/2; max1 = Max(l, m); max2 = Max(m + 1, r); trả về max(max1, max2).'])]],
+  [/^Ví dụ [12] — QuickSort/, [QS_STEPS]],
+  [/^Ví dụ [45] — Strassen/, [ALG(['<b>Chia</b>: tách A, B thành 4 khối (với 2×2 mỗi khối là 1 số).', '<b>Trị</b>: tính 7 tích M1 … M7 (thay vì 8 phép nhân).', '<b>Kết hợp</b>: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.'])]],
+  [/^Ví dụ [12] — Kruskal/, [KRUSKAL_STEPS]],
+  [/^Ví dụ [78] — Mã Huffman/, [HUFF_STEPS]],
+  [/^Ví dụ (9|10) — Dijkstra/, [DIJ_STEPS]],
+  [/^Ví dụ 5 — Đổi tiền|^Ví dụ 6 — Đổi tiền/, [ALG(['Sắp mệnh giá giảm dần.', 'Với mỗi mệnh giá c: lấy S div c đồng, S = S − (số đồng)·c.', 'Dừng khi S = 0 (còn dư thì không đổi được).'])]],
+  [/^Ví dụ 4 — Xe tải/, [ALG(['Sắp các thùng tăng dần theo trọng lượng.', 'Lần lượt chất thùng nhẹ nhất còn lại nếu tổng tải không vượt W.', 'Dừng khi thùng tiếp theo làm vượt tải.'])]],
+  [/^Ví dụ 3 — Ba lô từng phần/, [ALG(['Tính v/w cho từng đồ vật, sắp giảm dần.', 'Lần lượt lấy: còn đủ chỗ thì lấy hết, không đủ thì lấy một phần vừa đầy ba lô.', 'Dừng khi ba lô đầy.'])]],
+  [/^Ví dụ 1(2|3) — Bin Packing/, [ALG(['<b>Next Fit</b>: chỉ thử thùng đang mở cuối cùng; không vừa thì mở thùng mới.', '<b>First Fit</b>: bỏ vật vào thùng đầu tiên còn chỗ; không có thì mở thùng mới.', '<b>First Fit Decreasing</b>: sắp vật giảm dần rồi chạy First Fit.'])]],
+  [/^Ví dụ 1 — Liệt kê dãy nhị phân/, [BT4('s = (s₁, …, sₙ), s<sub>k</sub> là bit thứ k.', 'A<sub>k</sub> = {0, 1}, thử 0 trước.', 'luôn hợp lệ.', 'k = n ⇒ in dãy.')]],
+  [/^Ví dụ [45] — Tập con/, [BT4('s = (s₁, …, s<sub>k</sub>) tăng dần, s<sub>i</sub> là phần tử thứ i của tập con.', 's<sub>i</sub> chạy từ s<sub>i−1</sub> + 1 đến n − k + i.', 'tự thỏa nhờ cận trên (luôn còn đủ phần tử).', 'đã chọn đủ k phần tử ⇒ in tập con.')]],
+  [/^Ví dụ [67] — Mê cung/, [BT4('dãy ô s₁ = S, s₂, … trên đường đi.', '4 ô kề theo thứ tự Xuống, Phải, Lên, Trái.', 'ô nằm trong lưới, không phải tường, chưa đi qua.', 'tới ô E ⇒ ghi nhận đường đi.')]],
+  [/^Ví dụ 9 — Hoán vị/, [BT4('s = (s₁, …, sₙ).', 'A<sub>k</sub> = {1, …, n}.', 's<sub>k</sub> chưa được dùng ở các vị trí trước.', 'k = n ⇒ in hoán vị.')]],
+  [/^Ví dụ 10 — Tập con có tổng/, [BT4('s<sub>k</sub> = 1 nếu chọn a<sub>k</sub>, 0 nếu không.', 'A<sub>k</sub> = {0, 1}.', 'tổng các phần tử đã chọn ≤ S.', 'k = n và tổng = S ⇒ in tập con.')]],
+];
+
+for (const c of CHAPTERS)
+  for (const e of c.examples) {
+    let sol = stripCode(e.solution);
+    const hit = STEPS.find(([re]) => re.test(e.title));
+    if (hit) sol = [...(hit[1] || []), ...sol, ...(hit[2] || [])];
+    e.solution = sol;
+  }
+
 export { fmt };

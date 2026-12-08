@@ -1,7 +1,7 @@
 import { P, L, OL, CODE, TB, F, ANS, TIP, WARN, PART, bQuickSort, QS_COMPLEXITY, bStrassen, bBlockMul, MATMUL_COMPLEXITY, bMatrixChain, bLCS, bBinom, bKruskal, bDijkstra, bHuffman, bCoin, bGreedyKnap, bTruck, bStrings, bKSubsets, bQueens, bMaze, bExperiment, BT_TEMPLATE, GRAPH, QUEENS_ARRAY_CODE, TREE, SL_RULES, SL_CASES, SL_ASYM, SL_REC, SL_GREEDY, SL_GREEDY_PROOF, SL_DP, SL_DP_NOTE, SL_DC, SL_BT, bMaxMin, bKaratsuba, bPrim, bFindPath, bKnapBT, bGreedyCriteria, bActivity, bPerm, bKnap01 } from '../lib/build';
 import { boundedKnapsack, binaryTree, fmt, bubbleCount, kruskal } from '../lib/algo';
 import { G_E1, G_E5, MAZE3, G_PATH, G_PATH_EDGES, G_PRIM } from './graphs';
-import { CPP_TIMING } from './knowledge';
+import { CPP_TIMING, stripCode } from './knowledge';
 
 // Đề bằng tiếng Anh như đề thật + dòng dịch tiếng Việt.
 const EN = (en, vi) => P(`${en}${vi ? `<br/><span class="vi">Dịch: ${vi}</span>` : ''}`);
@@ -873,25 +873,11 @@ return false`),
           P('Mỗi lần tăng n thêm 1, số lần chuyển tăng gấp đôi ⇒ khớp 2ⁿ − 1.'),
         ]),
         PART('4. Chương trình đo thời gian', [
-          CODE(`#include <bits/stdc++.h>
-using namespace std;
-long long dem = 0;
-void HaNoi(int n, char A, char B, char C) {
-    if (n == 0) return;
-    HaNoi(n - 1, A, C, B);
-    dem++;                                   // chuyển đĩa n: A -> C
-    HaNoi(n - 1, B, A, C);
-}
-int main() {
-    for (int n = 1; n <= 8; n++) {
-        dem = 0;
-        auto t1 = chrono::high_resolution_clock::now();
-        HaNoi(n, 'A', 'B', 'C');
-        auto t2 = chrono::high_resolution_clock::now();
-        double ms = chrono::duration<double, milli>(t2 - t1).count();
-        printf("n=%d  so lan chuyen=%lld  thoi gian=%.4f ms\\n", n, dem, ms);
-    }
-}`),
+          OL([
+            'Cài đặt hàm HaNoi(n) đệ quy, thêm biến <b>dem</b> tăng 1 mỗi lần chuyển đĩa.',
+            'Với n = 1..8: đặt dem = 0, ghi thời điểm t1, gọi HaNoi(n), ghi thời điểm t2.',
+            'In n, dem và thời gian t2 − t1; nhận xét: n tăng 1 thì dem và thời gian tăng khoảng gấp đôi ⇒ O(2ⁿ).',
+          ]),
         ]),
       ];
     },
@@ -1762,6 +1748,13 @@ end`),
     ],
   },
 ]);
+
+// Lời giải không viết code: bỏ mọi khối code trong lời giải (đề bài giữ nguyên)
+for (const ex of [ORIGINAL1, ORIGINAL2, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, E12, E13])
+  for (const q of ex.questions) {
+    const f = q.solution;
+    q.solution = () => stripCode(typeof f === 'function' ? f() : f);
+  }
 
 export const ORIGINAL_EXAMS = [ORIGINAL1, ORIGINAL2];
 export const PRACTICE_EXAMS = [E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, E12, E13];
