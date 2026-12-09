@@ -137,6 +137,23 @@ return A`),
           'Ngược lại (không đủ vốn nhập hết): chọn x<sub>i</sub> = ⌊w / c<sub>i</sub>⌋; w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.',
         ]),
         P('<b>Bước 4 — Dừng</b> khi hết vốn (w &lt; mọi c<sub>i</sub> còn lại) hoặc đã xét hết mặt hàng; trả về nghiệm (x<sub>1</sub>, …, x<sub>n</sub>) và tổng lợi nhuận TotalProfit.'),
+        ...(() => {
+          const sorted = PRODUCTS.map((it) => ({ ...it, r: it.v / it.w })).sort((a, b) => b.r - a.r);
+          let w = 1900000;
+          let total = 0;
+          const n = (x) => x.toLocaleString('en-US');
+          const rows = sorted.map((it) => {
+            const x = Math.min(it.max, Math.floor(w / it.w));
+            const before = w;
+            w -= x * it.w;
+            total += x * it.v;
+            return [it.name, it.r.toFixed(3), n(before), `<b>${x}</b>`, n(w), n(total)];
+          });
+          return [
+            TB(['Mặt hàng', 'p/c', 'Vốn trước', 'Số lượng chọn', 'Vốn còn', 'TotalProfit'], rows, { caption: 'Áp dụng trên dữ liệu đề (sắp giảm dần theo p/c)' }),
+            ANS(`Vốn đủ để nhập tối đa mọi mặt hàng ⇒ lợi nhuận đạt được = <b>${n(total)}</b> VND, vốn còn ${n(w)} VND. Độ phức tạp O(n log n) (do sắp xếp).`),
+          ];
+        })(),
       ],
     },
     {
