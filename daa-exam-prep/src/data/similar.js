@@ -60,15 +60,10 @@ const productQ = (items, W) => ({
       return [it.name, it.r.toFixed(3), String(before), x ? `<b>${x}</b>` : '0', String(w), String(total)];
     });
     return [
-      P('<b>Bước 1 — Xác định</b> tập ứng viên, ràng buộc và mục tiêu:'),
-      L([
-        `<b>Ứng viên</b>: ${items.length} mặt hàng; mặt hàng i có lợi nhuận p<sub>i</sub>, vốn c<sub>i</sub>, số lượng tối đa q<sub>i</sub>.`,
-        `<b>Ràng buộc</b>: Σ x<sub>i</sub>·c<sub>i</sub> ≤ W = ${W}, với 0 ≤ x<sub>i</sub> ≤ q<sub>i</sub>.`,
-        '<b>Mục tiêu</b>: tổng lợi nhuận Σ x<sub>i</sub>·p<sub>i</sub> lớn nhất.',
-      ]),
-      P('<b>Bước 2 — Chọn tiêu chí tham lam</b>: ưu tiên mặt hàng có tỉ số p<sub>i</sub>/c<sub>i</sub> <b>lớn nhất</b> ⇒ sắp giảm dần theo p<sub>i</sub>/c<sub>i</sub>. Khởi tạo w = W, TotalProfit = 0.'),
-      P('<b>Bước 3 — Lần lượt chọn</b> từng mặt hàng theo thứ tự đã sắp: x<sub>i</sub> = min(q<sub>i</sub>, ⌊w / c<sub>i</sub>⌋); w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.'),
-      P('<b>Bước 4 — Dừng</b> khi hết vốn hoặc đã xét hết mặt hàng; trả về (x<sub>1</sub>, …, x<sub>n</sub>) và TotalProfit.'),
+      P(`<b>Bước 1 — Xác định bài toán</b>: Có ${items.length} mặt hàng, mặt hàng i có lợi nhuận p<sub>i</sub>, vốn c<sub>i</sub>, số lượng tối đa q<sub>i</sub>. Tìm số lượng nhập x<sub>i</sub> ∈ [0; q<sub>i</sub>] của mỗi mặt hàng sao cho tổng vốn Σ x<sub>i</sub>·c<sub>i</sub> không vượt W = ${W} và tổng lợi nhuận Σ x<sub>i</sub>·p<sub>i</sub> lớn nhất.`),
+      P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Tính tỉ số sinh lời p<sub>i</sub>/c<sub>i</sub> và sắp xếp các mặt hàng <b>giảm dần</b> theo tỉ số này. Khởi tạo vốn còn w = W, TotalProfit = 0.'),
+      P('<b>Bước 3 — Lựa chọn tham lam</b>: Lần lượt duyệt từng mặt hàng i theo thứ tự đã sắp: x<sub>i</sub> = min(q<sub>i</sub>, ⌊w / c<sub>i</sub>⌋); w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.'),
+      P(`<b>Bước 4 — Kết thúc</b>: Dừng khi hết vốn (w &lt; c<sub>i</sub>) hoặc đã xét hết các mặt hàng; trả về nghiệm (x<sub>1</sub>, …, x<sub>${items.length}</sub>) và TotalProfit.`),
       TB(['Mặt hàng', 'p/c', 'Vốn trước', 'Số lượng chọn', 'Vốn còn', 'TotalProfit'], rows, { caption: 'Áp dụng trên dữ liệu đề' }),
       ANS(`Lợi nhuận đạt được = <b>${total}</b> (nghìn đồng). Độ phức tạp O(n log n) (do sắp xếp).`),
     ];

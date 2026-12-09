@@ -124,19 +124,10 @@ return A`),
         EN('Apply the greedy method, design an algorithm for the problem to get the highest profit.', 'Áp dụng phương pháp tham lam, thiết kế thuật toán để thu lợi nhuận cao nhất.'),
       ],
       solution: () => [
-        P('<b>Bước 1 — Xác định</b> tập ứng viên, ràng buộc và mục tiêu:'),
-        L([
-          '<b>Ứng viên</b>: n = 7 mặt hàng H1, …, H7; mặt hàng i có lợi nhuận p<sub>i</sub>, vốn c<sub>i</sub>, số lượng tối đa q<sub>i</sub> (cột Sales).',
-          '<b>Ràng buộc</b>: tổng vốn không vượt W = 1 900 000: Σ x<sub>i</sub>·c<sub>i</sub> ≤ W, với 0 ≤ x<sub>i</sub> ≤ q<sub>i</sub> (x<sub>i</sub> là số lượng nhập mặt hàng i).',
-          '<b>Mục tiêu</b>: tổng lợi nhuận Σ x<sub>i</sub>·p<sub>i</sub> lớn nhất.',
-        ]),
-        P('<b>Bước 2 — Chọn tiêu chí tham lam</b>: ưu tiên mặt hàng có tỉ số p<sub>i</sub>/c<sub>i</sub> (lợi nhuận trên một đồng vốn) <b>lớn nhất</b> ⇒ tính p<sub>i</sub>/c<sub>i</sub> và sắp các mặt hàng theo thứ tự <b>giảm dần</b>. Khởi tạo vốn còn lại w = W, TotalProfit = 0, x<sub>i</sub> = 0.'),
-        P('<b>Bước 3 — Lần lượt chọn</b> từng mặt hàng i theo thứ tự đã sắp:'),
-        L([
-          'Nếu w ≥ q<sub>i</sub>·c<sub>i</sub> (đủ vốn nhập hết): chọn x<sub>i</sub> = q<sub>i</sub>; w = w − q<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + q<sub>i</sub>·p<sub>i</sub>.',
-          'Ngược lại (không đủ vốn nhập hết): chọn x<sub>i</sub> = ⌊w / c<sub>i</sub>⌋; w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.',
-        ]),
-        P('<b>Bước 4 — Dừng</b> khi hết vốn (w &lt; mọi c<sub>i</sub> còn lại) hoặc đã xét hết mặt hàng; trả về nghiệm (x<sub>1</sub>, …, x<sub>n</sub>) và tổng lợi nhuận TotalProfit.'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có 7 mặt hàng, mặt hàng i có lợi nhuận p<sub>i</sub>, vốn c<sub>i</sub>, số lượng tối đa q<sub>i</sub>. Tìm số lượng nhập x<sub>i</sub> ∈ [0; q<sub>i</sub>] của mỗi mặt hàng sao cho tổng vốn Σ x<sub>i</sub>·c<sub>i</sub> không vượt W = 1 900 000 và tổng lợi nhuận Σ x<sub>i</sub>·p<sub>i</sub> lớn nhất.'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Tính tỉ số sinh lời p<sub>i</sub>/c<sub>i</sub> và sắp xếp các mặt hàng <b>giảm dần</b> theo tỉ số này. Khởi tạo vốn còn w = W, TotalProfit = 0.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>: Lần lượt duyệt từng mặt hàng i theo thứ tự đã sắp: x<sub>i</sub> = min(q<sub>i</sub>, ⌊w / c<sub>i</sub>⌋); w = w − x<sub>i</sub>·c<sub>i</sub>; TotalProfit = TotalProfit + x<sub>i</sub>·p<sub>i</sub>.'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi hết vốn (w &lt; c<sub>i</sub>) hoặc đã xét hết các mặt hàng; trả về nghiệm (x<sub>1</sub>, …, x<sub>7</sub>) và TotalProfit.'),
         ...(() => {
           const sorted = PRODUCTS.map((it) => ({ ...it, r: it.v / it.w })).sort((a, b) => b.r - a.r);
           let w = 1900000;
@@ -391,10 +382,10 @@ return s`),
     topic: 'Tham lam — Kruskal',
     prompt: [EN('Apply Kruskal\'s algorithm to find the minimum spanning tree of the following graph. Present each step.', 'Áp dụng Kruskal tìm cây khung nhỏ nhất, trình bày từng bước.'), GRAPH(G_E1)],
     solution: () => [
-      P('<b>Bước 1 — Xác định</b>: ứng viên là các cạnh của đồ thị; ràng buộc: tập cạnh chọn không tạo chu trình; mục tiêu: n − 1 cạnh có tổng trọng số nhỏ nhất.'),
-      P('<b>Bước 2 — Tiêu chí tham lam</b>: chọn cạnh có trọng số <b>nhỏ nhất</b> còn lại (sắp các cạnh tăng dần).'),
-      P('<b>Bước 3 — Lần lượt chọn</b>: cạnh nối hai thành phần khác nhau thì nhận, tạo chu trình thì bỏ.'),
-      P('<b>Bước 4 — Dừng</b> khi đã chọn đủ n − 1 cạnh.'),
+      P('<b>Bước 1 — Xác định bài toán</b>: Có đồ thị vô hướng liên thông n đỉnh, mỗi cạnh có trọng số. Tìm n − 1 cạnh không tạo chu trình (cây khung) sao cho tổng trọng số nhỏ nhất.'),
+      P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Sắp xếp các cạnh <b>tăng dần</b> theo trọng số. Khởi tạo T = ∅, mỗi đỉnh là một thành phần riêng.'),
+      P('<b>Bước 3 — Lựa chọn tham lam</b>: cạnh nối hai thành phần khác nhau thì nhận, tạo chu trình thì bỏ.'),
+      P('<b>Bước 4 — Kết thúc</b>: Dừng khi đã chọn đủ n − 1 cạnh.'),
       ...bKruskal(G_E1, { showCode: false }).filter((b) => b.t !== 'code' && b.t !== 'tip' && b.t !== 'warn'),
       P('Độ phức tạp: O(E log E) (do sắp xếp các cạnh).'),
     ],
@@ -590,10 +581,10 @@ const E3 = exam('de3', 'Đề 3', 'Sắp xếp chèn tốt/xấu nhất · Đả
       TB(['Character', 'A', 'B', 'C', 'D', 'E', 'F'], [['Frequency', '22', '12', '24', '6', '27', '9']], { center: true }),
     ],
     solution: () => [
-      P('<b>Bước 1 — Xác định</b>: ứng viên là các cây (ban đầu mỗi ký tự là 1 cây, trọng số = tần suất); mục tiêu: cây mã có tổng số bit Σ f·(độ dài mã) nhỏ nhất.'),
-      P('<b>Bước 2 — Tiêu chí tham lam</b>: chọn <b>hai cây có tần suất nhỏ nhất</b>.'),
-      P('<b>Bước 3 — Lần lượt chọn</b>: ghép hai cây đó thành cây mới có tần suất bằng tổng; nhánh trái gán 0, nhánh phải gán 1.'),
-      P('<b>Bước 4 — Dừng</b> khi chỉ còn một cây; mã mỗi ký tự là dãy bit trên đường từ gốc đến lá.'),
+      P('<b>Bước 1 — Xác định bài toán</b>: Có các ký tự với tần suất f cho trước. Tìm mã nhị phân (cây mã) cho từng ký tự sao cho tổng số bit Σ f·(độ dài mã) nhỏ nhất.'),
+      P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Mỗi bước chọn <b>hai cây có tần suất nhỏ nhất</b>. Khởi tạo mỗi ký tự là một cây (trọng số = tần suất).'),
+      P('<b>Bước 3 — Lựa chọn tham lam</b>: ghép hai cây đó thành cây mới có tần suất bằng tổng; nhánh trái gán 0, nhánh phải gán 1.'),
+      P('<b>Bước 4 — Kết thúc</b>: Dừng khi chỉ còn một cây; mã mỗi ký tự là dãy bit trên đường từ gốc đến lá.'),
       ...bHuffman([['A', 22], ['B', 12], ['C', 24], ['D', 6], ['E', 27], ['F', 9]], { showCode: false }).filter((b) => b.t !== 'code' && b.t !== 'tip' && b.t !== 'warn'),
       P('Độ phức tạp: O(n log n).'),
     ],
@@ -805,10 +796,10 @@ return dem`),
     solution: () => {
       const tables = bDijkstra(G_E5, 'S', { showCode: false }).filter((b) => b.t === 'table');
       return [
-        P('<b>Bước 1 — Xác định</b>: ứng viên là các đỉnh chưa cố định; mỗi đỉnh v có nhãn d[v] (độ dài đường đi tạm thời từ S); mục tiêu là d[v] nhỏ nhất cho mọi v.'),
-        P('<b>Bước 2 — Tiêu chí tham lam</b>: chọn đỉnh u chưa cố định có d[u] <b>nhỏ nhất</b>.'),
-        P('<b>Bước 3 — Lần lượt chọn</b>: cố định u, cập nhật các đỉnh kề v: nếu d[u] + w(u, v) &lt; d[v] thì d[v] = d[u] + w(u, v), trước[v] = u.'),
-        P('<b>Bước 4 — Dừng</b> khi mọi đỉnh đã được cố định.'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có đồ thị có trọng số không âm và đỉnh nguồn S. Tìm đường đi ngắn nhất từ S đến mọi đỉnh (nhãn d[v] nhỏ nhất).'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Mỗi bước chọn đỉnh u chưa cố định có d[u] <b>nhỏ nhất</b>. Khởi tạo d[S] = 0, d[v] = ∞ với v ≠ S.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>: cố định u, cập nhật các đỉnh kề v: nếu d[u] + w(u, v) &lt; d[v] thì d[v] = d[u] + w(u, v), trước[v] = u.'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi mọi đỉnh đã được cố định.'),
         ...tables,
         P('Độ phức tạp: <b>O(n²)</b> (cài đặt bằng mảng).'),
       ];
@@ -906,10 +897,10 @@ return false`),
     prompt: [EN('a) Design a greedy algorithm to pay an amount S using the fewest banknotes with denominations {1, 2, 5, 10, 20, 50, 100, 200, 500} (thousand VND). Apply it for S = 289.<br/>b) Show that the greedy method is not optimal for denominations {1, 5, 6, 9} and S = 11.', 'a) Thiết kế thuật toán tham lam trả S với ít tờ nhất, áp dụng S = 289. b) Chỉ ra tham lam không tối ưu với {1, 5, 6, 9}, S = 11.')],
     solution: () => [
       PART('a) Thuật toán tham lam, áp dụng S = 289', [
-        P('<b>Bước 1 — Xác định</b>: ứng viên là các mệnh giá; ràng buộc: tổng các tờ đúng bằng S; mục tiêu: số tờ ít nhất.'),
-        P('<b>Bước 2 — Tiêu chí tham lam</b>: ưu tiên mệnh giá <b>lớn nhất</b> (sắp giảm dần).'),
-        P('<b>Bước 3 — Lần lượt chọn</b>: với mỗi mệnh giá c: lấy x = S div c tờ, S = S − x·c.'),
-        P('<b>Bước 4 — Dừng</b> khi S = 0 (hoặc đã xét hết mệnh giá).'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có các mệnh giá tiền và số tiền S. Tìm số tờ của mỗi mệnh giá sao cho tổng đúng bằng S và tổng số tờ ít nhất.'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Sắp xếp các mệnh giá <b>giảm dần</b> (ưu tiên mệnh giá lớn nhất). Khởi tạo số tiền còn lại = S.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>: với mỗi mệnh giá c: lấy x = S div c tờ, S = S − x·c.'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi S = 0 (hoặc đã xét hết mệnh giá).'),
         ...bCoin([1, 2, 5, 10, 20, 50, 100, 200, 500], 289).filter((b) => b.t === 'table' || b.t === 'answer'),
         P('Độ phức tạp: <b>O(k log k)</b> (k mệnh giá, do sắp xếp).'),
       ], '1.25'),
@@ -1132,10 +1123,10 @@ return x`),
         { name: 'G5', w: 25, v: 100 },
       ];
       return [
-        P('<b>Bước 1 — Xác định</b>: ứng viên là 5 mặt hàng G1…G5; ràng buộc tổng khối lượng ≤ W = 60 kg (được lấy một phần hàng); mục tiêu tổng giá trị lớn nhất.'),
-        P('<b>Bước 2 — Tiêu chí tham lam</b>: ưu tiên hàng có giá trị / khối lượng (v/w) <b>lớn nhất</b> ⇒ sắp giảm dần theo v/w.'),
-        P('<b>Bước 3 — Lần lượt chọn</b>: còn đủ chỗ thì lấy hết món hàng; không đủ thì lấy một phần vừa đầy xe.'),
-        P('<b>Bước 4 — Dừng</b> khi xe đầy hoặc hết hàng.'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có 5 mặt hàng G1…G5, mỗi mặt hàng có giá trị v và khối lượng w (được lấy một phần). Tìm lượng lấy mỗi mặt hàng sao cho tổng khối lượng ≤ W = 60 kg và tổng giá trị lớn nhất.'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Tính tỉ số v/w và sắp xếp các mặt hàng <b>giảm dần</b> theo tỉ số này. Khởi tạo sức chứa còn = W, tổng giá trị = 0.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>: còn đủ chỗ thì lấy hết món hàng; không đủ thì lấy một phần vừa đầy xe.'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi xe đầy hoặc hết hàng.'),
         ...bGreedyKnap(items, 60, { fractional: true, unitW: ' kg', unitV: '' }).blocks,
         P('Độ phức tạp: <b>O(n log n)</b> (do bước sắp xếp).'),
       ];
@@ -1339,11 +1330,11 @@ const E9 = exam('de9', 'Đề 9', 'Bubble sort 3 trường hợp · Fibonacci đ
       const c3 = rentalBy(RENT, (a, b) => a.f - b.f);
       const row = (name, r, best) => [name, r.chosen.map((j) => j.name).join(', '), best ? `<b>${r.chosen.length}</b>` : String(r.chosen.length)];
       return [
-        P('<b>Bước 1 — Xác định</b>: ứng viên là 7 yêu cầu thuê K1…K7; ràng buộc các yêu cầu được chọn không trùng giờ (yêu cầu sau bắt đầu khi yêu cầu trước đã kết thúc); mục tiêu số khách nhiều nhất.'),
-        P('<b>Bước 2 — Tiêu chí tham lam</b>: chọn yêu cầu có giờ <b>kết thúc sớm nhất</b> ⇒ sắp tăng dần theo f. Hai tiêu chí còn lại không tối ưu:'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có 7 yêu cầu thuê K1…K7, mỗi yêu cầu có giờ bắt đầu s và kết thúc f. Tìm tập yêu cầu không trùng giờ (yêu cầu sau bắt đầu khi yêu cầu trước đã kết thúc) có số khách nhiều nhất.'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Chọn yêu cầu có giờ <b>kết thúc sớm nhất</b> ⇒ sắp xếp tăng dần theo f. Khởi tạo tập chọn A = ∅. Hai tiêu chí còn lại không tối ưu:'),
         TB(['Tiêu chí', 'Khách được chọn', 'Số khách'], [row('Thời gian thuê ngắn nhất', c1), row('Bắt đầu sớm nhất', c2), row('Kết thúc sớm nhất', c3, true)]),
-        P('<b>Bước 3 — Lần lượt chọn</b>: duyệt theo thứ tự đã sắp, nhận yêu cầu nếu giờ bắt đầu ≥ giờ kết thúc của yêu cầu vừa chọn, ngược lại bỏ qua.'),
-        P('<b>Bước 4 — Dừng</b> khi đã xét hết các yêu cầu.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>: duyệt theo thứ tự đã sắp, nhận yêu cầu nếu giờ bắt đầu ≥ giờ kết thúc của yêu cầu vừa chọn, ngược lại bỏ qua.'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi đã xét hết các yêu cầu.'),
         ...bActivity(RENT),
         P(`Độ phức tạp: <b>O(n log n)</b> (do bước sắp xếp). Hai tiêu chí kia chỉ phục vụ ${c1.chosen.length} và ${c2.chosen.length} khách &lt; ${c3.chosen.length} ⇒ không tối ưu.`),
       ];
@@ -1428,11 +1419,11 @@ const E10 = exam('de10', 'Đề 10', 'Giải hệ thức truy hồi · Đệ quy
       const kr = kruskal(G_PRIM.nodes.map((x) => x.id), G_PRIM.edges);
       const [, table, treeG, ans] = pr.blocks;
       return [
-        P('<b>Bước 1 — Xác định</b>: ứng viên là các cạnh; ràng buộc: cạnh được chọn nối một đỉnh đã vào cây (tập U) với một đỉnh chưa vào cây; mục tiêu: tổng trọng số nhỏ nhất.'),
-        P('<b>Bước 2 — Tiêu chí tham lam</b>: chọn cạnh có trọng số <b>nhỏ nhất</b> nối U với V − U.'),
-        P('<b>Bước 3 — Lần lượt chọn</b> (bắt đầu U = {A}):'),
+        P('<b>Bước 1 — Xác định bài toán</b>: Có đồ thị vô hướng liên thông có trọng số. Tìm cây khung (n − 1 cạnh nối mọi đỉnh) có tổng trọng số nhỏ nhất.'),
+        P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Mỗi bước chọn cạnh có trọng số <b>nhỏ nhất</b> nối tập U (đỉnh đã vào cây) với V − U. Khởi tạo U = {A}, T = ∅.'),
+        P('<b>Bước 3 — Lựa chọn tham lam</b>:'),
         table,
-        P('<b>Bước 4 — Dừng</b> khi U = V (đã chọn đủ n − 1 cạnh).'),
+        P('<b>Bước 4 — Kết thúc</b>: Dừng khi U = V (đã chọn đủ n − 1 cạnh).'),
         treeG,
         ans,
         ANS(`So sánh: Kruskal chọn ${kr.tree.map((e) => `${e.u}${e.v}(${e.w})`).join(', ')}, tổng ${kr.total} = tổng của Prim (${pr.r.total}). Độ phức tạp Prim O(n²).`),
@@ -1535,11 +1526,11 @@ end`),
           P('⇒ Tiêu chí <b>v/w giảm dần</b> cho giá trị lớn nhất (64).'),
         ]),
         PART('2. Thuật toán tham lam (tiêu chí v/w)', [
-          P('<b>Bước 1 — Xác định</b>: ứng viên là 5 đồ vật (được chia nhỏ); ràng buộc: tổng trọng lượng ≤ W = 8; mục tiêu: tổng giá trị lớn nhất.'),
-          P('<b>Bước 2 — Tiêu chí tham lam</b>: tính v<sub>i</sub>/w<sub>i</sub> và sắp đồ vật <b>giảm dần</b> theo tỉ số này.'),
-          P('<b>Bước 3 — Lần lượt chọn</b>: còn đủ chỗ thì lấy cả đồ vật; không đủ chỗ thì lấy một phần vừa đầy ba lô.'),
+          P('<b>Bước 1 — Xác định bài toán</b>: Có 5 đồ vật (được chia nhỏ), mỗi đồ vật có giá trị v<sub>i</sub> và trọng lượng w<sub>i</sub>. Tìm lượng lấy mỗi đồ vật sao cho tổng trọng lượng ≤ W = 8 và tổng giá trị lớn nhất.'),
+          P('<b>Bước 2 — Tiêu chí tham lam &amp; Khởi tạo</b>: Tính v<sub>i</sub>/w<sub>i</sub> và sắp xếp đồ vật <b>giảm dần</b> theo tỉ số này. Khởi tạo sức chứa còn = W, tổng giá trị = 0.'),
+          P('<b>Bước 3 — Lựa chọn tham lam</b>: còn đủ chỗ thì lấy cả đồ vật; không đủ chỗ thì lấy một phần vừa đầy ba lô.'),
           g[2],
-          P('<b>Bước 4 — Dừng</b> khi ba lô đầy hoặc hết đồ vật.'),
+          P('<b>Bước 4 — Kết thúc</b>: Dừng khi ba lô đầy hoặc hết đồ vật.'),
           ANS('Giá trị lớn nhất = <b>64</b> (O4 + 4/6·O5). Độ phức tạp O(n log n).'),
         ]),
       ];
