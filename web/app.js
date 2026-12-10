@@ -94,7 +94,13 @@ const SE = SE_VOCAB.map((r, i) => ({ id: 's' + i, u: r[0], kana: r[2], kanji: r[
 const ALLW = [...W, ...SE];
 const main = w => (w.se ? w.kanji : (hasKanji(w.kanji) ? w.kanji : w.kana));
 const sub = w => (hasKanji(main(w)) && clean(w.kana) !== clean(main(w)) ? w.kana : '');
-const full = w => sub(w) ? `${main(w)}（${clean(w.kana)}）` : main(w);
+// Âm Hán Việt từng chữ: 大使館 → 大 ĐẠI · 使 SỨ · 館 QUÁN
+const hvLine = s => {
+  const H = window.HV || {}, out = []; let prev = '';
+  for (const c of s) { const h = c === '々' ? prev : H[c]; if (h) out.push(`<span><b>${c}</b> ${h}</span>`); if (H[c]) prev = H[c]; }
+  return out.length ? `<div class="hv">${out.join('<i>·</i>')}</div>` : '';
+};
+const full = w =>sub(w) ? `${main(w)}（${clean(w.kana)}）` : main(w);
 const VUNITS = ['18', '19', '20', '21', '22', '23', '24', 'Sup'];
 const uLabel = u => u === 'Sup' ? 'Sup Unit' : u === 'SE' ? 'Từ vựng SE' : 'Unit ' + u;
 const SENT = SENTENCES.map((r, i) => ({ id: i, u: r[0], vi: r[1], chunks: r[2].split('|'), ja: r[2].replace(/\|/g, ''), kana: r[3], alt: r[4] || [] }));
@@ -519,8 +525,11 @@ function flashcards(el, words) {
   let order = words.slice(), i = 0, rev = false, flipped = false;
   const draw = () => {
     const w = order[i];
-    const front = rev ? `<div class="vi">${esc(w.vi)}</div>` : `<div class="main">${esc(main(w))}</div>${sub(w) ? `<div class="kana">${esc(w.kana)}</div>` : ''}`;
-    const backS = rev ? `<div class="main">${esc(main(w))}</div>${sub(w) ? `<div class="kana">${esc(w.kana)}</div>` : ''}` : `<div class="vi">${esc(w.vi)}</div>${sub(w) ? `<div class="kana">${esc(full(w))}</div>` : ''}`;
+    const hv = hvLine(main(w));
+    const front = rev ? `<div class="vi">${esc(w.vi)}</div>` : `<div class="main">${esc(main(w))}</div>`;
+    const backS = rev
+      ? `<div class="main">${esc(main(w))}</div>${sub(w) ? `<div class="kana">${esc(clean(w.kana))}</div>` : ''}${hv}`
+      : `${sub(w) ? `<div class="kana big">${esc(clean(w.kana))}</div>` : `<div class="kana big">${esc(main(w))}</div>`}<div class="vi">${esc(w.vi)}</div>${hv}`;
     el.innerHTML = `<div class="flash"><div class="row" style="margin-bottom:10px"><button class="btn sm" id="shuf">🔀 Trộn</button><button class="btn sm" id="dir">${rev ? 'Việt → Nhật' : 'Nhật → Việt'} ⇄</button><span class="spacer"></span><span class="small">${i + 1}/${order.length}</span></div>
       <div class="fc ${flipped ? 'flip' : ''}" id="fc"><div class="fc-in"><div class="fc-f">${front}<div class="hint">Bấm hoặc Space để lật</div></div><div class="fc-b">${backS}<div class="hint">${w.star ? '★ quan trọng · ' : ''}${uLabel(w.se ? 'SE' : w.u)}${w.se ? ' ' + w.u : ''}</div></div></div></div>
       <div class="row" style="justify-content:center"><button class="btn" id="say" data-say="${esc(clean(w.kana))}" title="Nghe phát âm (phím A)">🔊 Nghe <span class="kbd">A</span></button><button class="btn" id="prev">← Trước</button><button class="btn" id="bad" style="color:var(--bad)">✗ Chưa nhớ</button><button class="btn ok" id="good">✓ Nhớ rồi</button><button class="btn" id="next">Sau →</button></div>

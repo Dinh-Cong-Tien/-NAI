@@ -170,3 +170,7 @@ input.cz.bad{border-color:var(--bad);background:var(--bad-soft);color:#8a2318;te
 .playbtn{font-size:1.15rem;padding:14px 28px;border-radius:999px;min-width:220px}
 .playbtn.playing{background:var(--ink);border-color:var(--ink)}
 .ptime{font-variant-numeric:tabular-nums;color:var(--muted,#6b7280);font-size:.95rem}
+.fc .kana.big{font-size:30px;color:var(--ink);margin:0 0 8px}
+.fc .hv{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;font-size:15px;color:var(--accent);font-weight:600;letter-spacing:.02em}
+.fc .hv b{font-family:var(--jp);font-weight:500;color:var(--ink);margin-right:2px}
+.fc .hv i{color:var(--muted);font-style:normal;margin:0 2px}
