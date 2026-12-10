@@ -523,8 +523,8 @@ function flashcards(el, words) {
     const backS = rev ? `<div class="main">${esc(main(w))}</div>${sub(w) ? `<div class="kana">${esc(w.kana)}</div>` : ''}` : `<div class="vi">${esc(w.vi)}</div>${sub(w) ? `<div class="kana">${esc(full(w))}</div>` : ''}`;
     el.innerHTML = `<div class="flash"><div class="row" style="margin-bottom:10px"><button class="btn sm" id="shuf">🔀 Trộn</button><button class="btn sm" id="dir">${rev ? 'Việt → Nhật' : 'Nhật → Việt'} ⇄</button><span class="spacer"></span><span class="small">${i + 1}/${order.length}</span></div>
       <div class="fc ${flipped ? 'flip' : ''}" id="fc"><div class="fc-in"><div class="fc-f">${front}<div class="hint">Bấm hoặc Space để lật</div></div><div class="fc-b">${backS}<div class="hint">${w.star ? '★ quan trọng · ' : ''}${uLabel(w.se ? 'SE' : w.u)}${w.se ? ' ' + w.u : ''}</div></div></div></div>
-      <div class="row" style="justify-content:center">${spk(w.kana)}<button class="btn" id="prev">← Trước</button><button class="btn" id="bad" style="color:var(--bad)">✗ Chưa nhớ</button><button class="btn ok" id="good">✓ Nhớ rồi</button><button class="btn" id="next">Sau →</button></div>
-      <p class="kbd" style="text-align:center">Space: lật · ←/→: chuyển · 1: chưa nhớ · 2: nhớ rồi</p></div>`;
+      <div class="row" style="justify-content:center"><button class="btn" id="say" data-say="${esc(clean(w.kana))}" title="Nghe phát âm (phím A)">🔊 Nghe <span class="kbd">A</span></button><button class="btn" id="prev">← Trước</button><button class="btn" id="bad" style="color:var(--bad)">✗ Chưa nhớ</button><button class="btn ok" id="good">✓ Nhớ rồi</button><button class="btn" id="next">Sau →</button></div>
+      <p class="kbd" style="text-align:center">A: nghe phát âm · Space: lật · ←/→: chuyển · 1: chưa nhớ · 2: nhớ rồi</p></div>`;
     $('#fc').onclick = () => { flipped = !flipped; $('#fc').classList.toggle('flip', flipped); };
     $('#prev').onclick = () => move(-1); $('#next').onclick = () => move(1);
     $('#bad').onclick = () => { P.wrong[w.id] = (P.wrong[w.id] || 0) + 1; save(); move(1); };
@@ -533,7 +533,7 @@ function flashcards(el, words) {
     $('#dir').onclick = () => { rev = !rev; flipped = false; draw(); };
   };
   const move = d => { i = (i + d + order.length) % order.length; flipped = false; draw(); if (i === 0 && d > 0) toast('Đã hết một vòng 🎉'); };
-  keyHandler = e => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ') { e.preventDefault(); $('#fc').click(); } else if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === '1') $('#bad').click(); else if (e.key === '2') $('#good').click(); };
+  keyHandler = e => { if (e.target.tagName === 'INPUT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'a' || e.key === 'A') { e.preventDefault(); speak($('#say').dataset.say); } else if (e.key === ' ') { e.preventDefault(); $('#fc').click(); } else if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === '1') $('#bad').click(); else if (e.key === '2') $('#good').click(); };
   draw();
 }
 
