@@ -166,3 +166,7 @@ input.cz.bad{border-color:var(--bad);background:var(--bad-soft);color:#8a2318;te
   .qprompt .huge{font-size:40px}
   .exam-bar{top:92px}
 }
+.playbar{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.playbtn{font-size:1.15rem;padding:14px 28px;border-radius:999px;min-width:220px}
+.playbtn.playing{background:var(--ink);border-color:var(--ink)}
+.ptime{font-variant-numeric:tabular-nums;color:var(--muted,#6b7280);font-size:.95rem}
