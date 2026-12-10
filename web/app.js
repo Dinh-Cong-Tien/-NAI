@@ -615,10 +615,21 @@ const CZ = /\[([^\]]+)\]/g;
 const plainLine = s => s.replace(CZ, (m, g) => g.split('|')[0]);
 const scriptOf = L => `<div class="script">${L.script.map((s, k) => `<div>${esc(s).replace(CZ, (m, g) => `<b style="color:var(--accent)">${g.split('|')[0]}</b>`)}<div class="v">${esc(L.vi[k])}</div></div>`).join('')}<div class="small">* Lời thoại được chép lại tự động từ file âm thanh và chỉnh sửa; tên người "〇〇" nghe không rõ. Chữ đỏ = chỗ đục lỗ.</div></div>`;
 function audioBar(L) {
-  return `<audio controls preload="metadata" src="${L.file}"></audio><div class="row small" style="margin:-4px 0 10px">Tốc độ: <button class="btn sm" data-rate="0.75">0.75×</button><button class="btn sm" data-rate="0.9">0.9×</button><button class="btn sm" data-rate="1">1×</button><button class="btn sm" data-back5>⏪ Lùi 5 giây</button><span class="kbd">Có thể nghe lại bao nhiêu lần tùy ý</span></div>`;
+  return `<div class="playbar"><button type="button" class="btn pri playbtn" data-play>▶ Phát âm thanh</button><span class="ptime" data-time>0:00</span></div><audio controls preload="metadata" src="${L.file}"></audio><div class="row small" style="margin:-4px 0 10px">Tốc độ: <button class="btn sm" data-rate="0.75">0.75×</button><button class="btn sm" data-rate="0.9">0.9×</button><button class="btn sm" data-rate="1">1×</button><button class="btn sm" data-back5>⏪ Lùi 5 giây</button><span class="kbd">Có thể nghe lại bao nhiêu lần tùy ý</span></div>`;
 }
 function bindAudio(container) {
-  const au = $('audio', container);
+  const au = $('audio', container), pb = $('[data-play]', container), tm = $('[data-time]', container);
+  const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
+  const sync = () => {
+    pb.textContent = au.paused ? (au.currentTime > 0 && !au.ended ? '▶ Nghe tiếp' : '▶ Phát âm thanh') : '⏸ Tạm dừng';
+    pb.classList.toggle('playing', !au.paused);
+    tm.textContent = `${fmt(au.currentTime)} / ${fmt(au.duration)}`;
+  };
+  pb.onclick = () => {
+    if (au.paused) { $$('audio').forEach(a => { if (a !== au) a.pause(); }); if (au.ended) au.currentTime = 0; au.play(); }
+    else au.pause();
+  };
+  ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata'].forEach(ev => au.addEventListener(ev, sync));
   $$('[data-rate]', container).forEach(b => b.onclick = () => { au.playbackRate = +b.dataset.rate; toast('Tốc độ ' + b.dataset.rate + '×'); });
   const bk = $('[data-back5]', container); if (bk) bk.onclick = () => { au.currentTime = Math.max(0, au.currentTime - 5); au.play(); };
 }
