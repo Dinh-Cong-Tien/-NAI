@@ -524,7 +524,7 @@ function vocabList(el, words) {
 function flashcards(el, words) {
   let order = words.slice(), i = 0, rev = false, flipped = false;
   const draw = () => {
-    const w = order[i];
+    const w = order[i], sx = window.scrollX, sy = window.scrollY;
     const hv = hvLine(main(w));
     const front = rev ? `<div class="vi">${esc(w.vi)}</div>` : `<div class="main">${esc(main(w))}</div>`;
     const backS = rev
@@ -540,9 +540,10 @@ function flashcards(el, words) {
     $('#good').onclick = () => { if (P.wrong[w.id]) { delete P.wrong[w.id]; save(); } move(1); };
     $('#shuf').onclick = () => { order = shuffle(order); i = 0; flipped = false; draw(); };
     $('#dir').onclick = () => { rev = !rev; flipped = false; draw(); };
+    window.scrollTo(sx, sy);
   };
   const move = d => { i = (i + d + order.length) % order.length; flipped = false; draw(); if (i === 0 && d > 0) toast('Đã hết một vòng 🎉'); };
-  keyHandler = e => { if (e.target.tagName === 'INPUT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'a' || e.key === 'A') { e.preventDefault(); speak($('#say').dataset.say); } else if (e.key === ' ') { e.preventDefault(); $('#fc').click(); } else if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); else if (e.key === '1') $('#bad').click(); else if (e.key === '2') $('#good').click(); };
+  keyHandler = e => { if (e.target.tagName === 'INPUT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'a' || e.key === 'A') { e.preventDefault(); speak($('#say').dataset.say); } else if (e.key === ' ') { e.preventDefault(); $('#fc').click(); } else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } else if (e.key === '1') $('#bad').click(); else if (e.key === '2') $('#good').click(); };
   draw();
 }
 
