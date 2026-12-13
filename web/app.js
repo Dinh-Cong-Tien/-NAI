@@ -225,6 +225,25 @@ function qKPick(k, pool) {
   return { kind: 'mcq', tag: 'Chọn chữ Hán đúng', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, ...m, optClass: 'jp', explain: `<span class="jp">${esc(k.k)}（${esc(k.r)}）</span>`, review: `${k.r} = ${k.k}` };
 }
 function qKDraw(k) { return { kind: 'draw', tag: 'Viết tay chữ Hán', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, target: k.k, show: `${k.k}（${k.r}）`, review: `${k.r} = ${k.k}` }; }
+/* ---- Cách dùng từ & Điền kanji (dữ liệu usage.js / ksim.js) ---- */
+const USE = (window.USAGE || []).map((r, i) => { const m = r[1].match(/\{([^}|]+)(?:\|([^}]+))?\}/); return { id: i, w: W[r[0]], surface: m[1], reading: m[2] || m[1], before: r[1].slice(0, m.index), after: r[1].slice(m.index + m[0].length), d: r.slice(2, 5), vi: r[5] }; });
+const KFILL = USE.filter(x => hasKanji(x.surface));
+const useExplain = x => { const plain = x.before + x.surface + x.after; return `<span class="jp">${esc(plain)}</span> ${spk(plain)}<div class="mt small">${esc(x.vi)}</div><div class="mt small"><span class="jp">${esc(full(x.w))}</span>: ${esc(x.w.vi)}</div>${hvLine(x.surface)}`; };
+function qUsage(x) {
+  const m = mcq(x.surface, x.d);
+  return { kind: 'mcq', tag: 'Chọn từ thích hợp điền vào chỗ trống', prompt: `<span class="jp">${esc(x.before)}<b class="tgt">（　　　）</b>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.before}【${x.surface}】${x.after}` };
+}
+function kanjiFakes(s) {
+  const S = window.KSIM || {}, cs = [...s], pos = cs.map((c, i) => S[c] ? i : -1).filter(i => i >= 0), out = new Set();
+  for (const i of shuffle(pos)) for (const c of shuffle(S[cs[i]])) { if (out.size >= 3) break; const a = cs.slice(); a[i] = c; const v = a.join(''); if (v !== s) { out.add(v); break; } }
+  let guard = 0;
+  while (out.size < 3 && guard++ < 50) { const i = pos[Math.random() * pos.length | 0]; const a = cs.slice(); a[i] = S[cs[i]][Math.random() * 3 | 0]; if (pos.length > 1 && Math.random() < .5) { const j = pos[Math.random() * pos.length | 0]; a[j] = S[cs[j]][Math.random() * 3 | 0]; } const v = a.join(''); if (v !== s) out.add(v); }
+  return [...out].slice(0, 3);
+}
+function qKFill(x) {
+  const m = mcq(x.surface, kanjiFakes(x.surface));
+  return { kind: 'mcq', tag: 'Chọn cách viết kanji đúng của từ gạch chân', prompt: `<span class="jp">${esc(x.before)}<u class="tgt">${esc(x.reading)}</u>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.reading} → ${x.surface}` };
+}
 function qListen(it, kind) {
   if (kind === 'word') {
     const m = mcq(it.vi, distract(it.vi, W.map(x => x.vi)));
@@ -482,7 +501,7 @@ function viewVocab() {
   const lbl = k => k === 'all' ? 'Tất cả' : k === 'wrong' ? `Từ sai (${wrongN})` : uLabel(k);
   const pool = k => k === 'SE' ? SE : k === 'all' ? W : k === 'wrong' ? ALLW.filter(w => P.wrong[w.id]) : W.filter(w => w.u === k);
   const words = pool(VS.unit);
-  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
+  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['use', '🧩 Cách dùng từ'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
   const testable = !['all', 'wrong'].includes(VS.unit);
   app.innerHTML = `<h1>① Ôn luyện từ vựng</h1><p class="sub">Chọn unit, học bằng danh sách/flashcard rồi làm <b>Kiểm tra unit</b> (≥ 80% để hoàn thành).</p>
     <div class="tabs">${units.map(k => `<button class="tab ${VS.unit === k ? 'on' : ''}" data-u="${k}">${lbl(k)}${P.vocab[k] >= 80 ? ' ✓' : ''}</button>`).join('')}</div>
@@ -500,6 +519,11 @@ function viewVocab() {
   const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả unit' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
   if (VS.mode === 'mcq') return startCard(el, { title: `✅ Trắc nghiệm dạng đề – ${ul} (${words.length} từ)`, desc: 'Cho cả câu, chọn cách đọc (A–D) của từ gạch chân; từ không có kanji thì chọn từ điền vào chỗ trống. Câu sai được lưu vào "Từ sai".', list: words, n: 20, make: w => qCtx(w, words), run: 'Trắc nghiệm', back, key: vk });
   if (VS.mode === 'mean') return startCard(el, { title: `🔤 Trắc nghiệm nghĩa – ${ul} (${words.length} từ)`, desc: 'Luyện nghĩa: Nhật → Việt và Việt → Nhật.', list: words, n: 20, make: w => qVocab(w, Math.random() < .5 ? 'jp2vi' : 'vi2jp', words), run: 'Trắc nghiệm nghĩa', back, key: vk });
+  if (VS.mode === 'use') {
+    const ids = new Set(words.map(w => w.id)), list = USE.filter(x => ids.has(x.w.id));
+    if (!list.length) { el.innerHTML = `<div class="card">Phần này chỉ có cho từ vựng Unit 18 – Sup (mỗi từ 2 câu, tổng ${USE.length} câu). Từ vựng SE chưa có câu cách dùng.</div>`; return; }
+    return startCard(el, { title: `🧩 Cách dùng từ – ${ul} (${list.length} câu)`, desc: 'Mỗi từ có 2 câu ví dụ. Đọc câu, chọn từ thích hợp điền vào chỗ trống (A–D). Câu sai được lưu vào "Từ sai".', list, n: 20, make: qUsage, run: 'Cách dùng từ', back, key: 'v-use-' + VS.unit });
+  }
   if (VS.mode === 'type') return startCard(el, { title: `⌨️ Gõ từ – ${ul} (${words.length} từ)`, desc: 'Nhìn nghĩa tiếng Việt, gõ từ tiếng Nhật (hiragana hoặc romaji).', list: words, n: 15, make: w => qVocab(w, 'type', words), run: 'Gõ từ', back, key: vk });
   if (VS.mode === 'test') {
     const n = Math.min(20, words.length);
@@ -762,13 +786,19 @@ function skV2J(el) {
 
 /* ---- Kanji ---- */
 function skKanji(el) {
-  const mb = modeTabs(el, [['table', '📋 Bảng kanji'], ['read', '📖 Đọc kanji'], ['pick', '🔍 Chọn chữ đúng'], ['draw', '✍️ Viết tay'], ['test', '🏁 Kiểm tra']], 'table');
+  const mb = modeTabs(el, [['table', '📋 Bảng kanji'], ['read', '📖 Đọc kanji'], ['pick', '🔍 Chọn chữ đúng'], ['fill', '🈴 Điền kanji'], ['draw', '✍️ Viết tay'], ['test', '🏁 Kiểm tra']], 'table');
   const back = () => viewSkills();
   if (SS.mode === 'table') {
     mb.innerHTML = `<p class="small">20 chữ trong file <b>kanji.docx</b> (trọng tâm thi).</p><div class="grid g4">${KJ.map((k, i) => `<div class="card" style="text-align:center;padding:14px"><div class="small">${i + 1}</div><div class="jp" style="font-size:38px;line-height:1.3">${esc(k.k)}</div><div class="jp">${esc(k.r)} ${spk(k.r)}</div><div class="small">${esc(k.vi)}</div></div>`).join('')}</div>`;
     return;
   }
   if (SS.mode === 'test') return testCard(mb, 'kanji', '20 câu: 10 câu viết cách đọc + 10 câu chọn chữ Hán đúng (20 chữ trọng tâm).', () => runQuiz(mb, { title: 'Kiểm tra kanji', gen: () => shuffle([...sample(KJ, 10).map(qKRead), ...sample(KJ, 10).map(k => qKPick(k, KJ))]), rec: { kind: 'skills', key: 'kanji', pass: 70 }, back }));
+  if (SS.mode === 'fill') {
+    unitTabs(mb, VUNITS);
+    const inner = document.createElement('div'); mb.appendChild(inner);
+    const list = SS.unit === 'all' ? KFILL : KFILL.filter(x => x.w.u === SS.unit);
+    return startCard(inner, { title: `🈴 Điền kanji – ${SS.unit === 'all' ? 'tất cả' : uLabel(SS.unit)} (${list.length} câu)`, desc: 'Từ gạch chân được viết bằng hiragana. Chọn cách viết kanji đúng — các phương án sai dùng chữ Hán trông giống nhau.', list, n: 20, make: qKFill, run: 'Điền kanji', back, key: 'k-fill-' + SS.unit });
+  }
   const ext = document.createElement('div'); ext.className = 'row'; ext.style.marginBottom = '12px';
   ext.innerHTML = `<label class="small"><input type="checkbox" id="ext" ${SS.ext ? 'checked' : ''}> Mở rộng: luyện cả ${KJX.length} từ có kanji trong danh sách từ vựng (ngoài 20 chữ trọng tâm)</label>`;
   mb.appendChild(ext); $('#ext').onchange = e => { SS.ext = e.target.checked; viewSkills(); };
