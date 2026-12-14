@@ -183,3 +183,5 @@ input.cz.bad{border-color:var(--bad);background:var(--bad-soft);color:#8a2318;te
 .yomi p{font-size:18px;line-height:2;margin:0 0 12px}.yomi .v{display:block;font-family:inherit;font-size:14px;line-height:1.5;color:var(--muted)}
 mark.ans{background:#c9f2d3;color:inherit;border-radius:3px}
 .yomi .v[hidden]{display:none}
+.se-w.u-w{background:#dcecff;border-bottom-color:#3b7dd8}
+.trap{padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f3c78a;color:#7a4a00}

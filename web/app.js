@@ -841,7 +841,8 @@ function skParticle(el) {
 /* ---- Đọc hiểu (yomimono SE) ---- */
 const RD = window.READING || [];
 const SEMAP = Object.fromEntries(SE.map(w => [w.kanji, w]));
-function rdTok(s) { const out = []; let i = 0; s.replace(/\{([^}|]+)(?:\|([^}]+))?\}/g, (m, a, b, off) => { if (off > i) out.push({ t: s.slice(i, off) }); out.push({ t: a, w: SEMAP[b || a] }); i = off + m.length; return m; }); if (i < s.length) out.push({ t: s.slice(i) }); return out; }
+const WMAP = Object.fromEntries(W.map(w => [w.kana, w]));
+function rdTok(s) { const out = []; let i = 0; s.replace(/\{([^}|]+)(?:\|([^}]+))?\}/g, (m, a, b, off) => { if (off > i) out.push({ t: s.slice(i, off) }); const l = b || a; out.push({ t: a, w: l[0] === '@' ? WMAP[l.slice(1)] : SEMAP[l] }); i = off + m.length; return m; }); if (i < s.length) out.push({ t: s.slice(i) }); return out; }
 const rdPlain = s => rdTok(s).map(x => x.t).join('');
 function rdHtml(s, marks = []) {
   const tk = rdTok(s), plain = tk.map(x => x.t).join('');
@@ -852,7 +853,7 @@ function rdHtml(s, marks = []) {
     const flush = () => { if (cur) h += inM ? `<mark class="ans">${esc(cur)}</mark>` : esc(cur); cur = ''; };
     for (let j = 0; j < x.t.length; j++) { const p = st + j, m = rng.some(([a, b]) => p >= a && p < b); if (m !== inM) flush(); inM = m; cur += x.t[j]; }
     flush(); pos += x.t.length;
-    return x.w ? `<span class="se-w" data-se="${esc(x.w.kanji)}" title="${esc(x.w.kana + ' · ' + x.w.vi)}">${h}</span>` : h;
+    return x.w ? `<span class="se-w${x.w.se ? '' : ' u-w'}" data-se="${esc(x.w.se ? x.w.kanji : '@' + x.w.kana)}" title="${esc(x.w.kana + ' · ' + x.w.vi)}">${h}</span>` : h;
   }).join('');
 }
 const jpNorm = s => (s || '').replace(/[\s　、。，．,.!！?？「」『』（）()・〜~]/g, '');
@@ -862,7 +863,7 @@ function readBlock(el, R, { onDone, back, next } = {}) {
   const sc = R.qs.map(() => null);
   el.innerHTML = `<div class="card"><div class="row"><span class="pill">${uLabel(R.u)}</span><span class="spacer"></span><button class="btn sm" data-sayall>🔊 Nghe cả bài</button><label class="small"><input type="checkbox" data-tr> Hiện bản dịch</label></div>
     <h2 class="jp" style="margin:10px 0">${rdHtml(R.title)}</h2><div class="yomi jp"></div>
-    <p class="small">💡 Chữ <span class="se-w">tô vàng</span> là từ vựng SE — bấm vào để xem cách đọc và nghĩa.</p></div>
+    <p class="small">💡 Chữ <span class="se-w">tô vàng</span> = từ vựng SE, <span class="se-w u-w">tô xanh</span> = từ vựng Unit — bấm vào để xem cách đọc và nghĩa.${R.trap ? ' <b>🪤 Bài này có bẫy — đọc kỹ từng chi tiết!</b>' : ''}</p></div>
     <div class="card mt"><h3>問題 <span class="small">(mỗi câu 0.5đ · tổng 1đ · trả lời tự luận bằng tiếng Nhật)</span></h3><div class="rqs"></div>
     <div class="row mt" data-foot><button class="btn pri" data-sub>Nộp bài</button><span class="kbd">Trả lời thành câu, ví dụ: 〜からです。/〜と言いました。</span></div><div class="rres"></div></div>
     <div class="row mt">${back ? '<button class="btn" data-bk>← Danh sách bài</button>' : ''}${next ? '<button class="btn" data-nx>Bài tiếp →</button>' : ''}</div>`;
@@ -870,7 +871,7 @@ function readBlock(el, R, { onDone, back, next } = {}) {
   drawText();
   $('[data-tr]', el).onchange = drawText;
   $('[data-sayall]', el).onclick = () => speak(R.p.map(rdPlain).join(''), 0.85);
-  el.addEventListener('click', e => { const s = e.target.closest('.se-w[data-se]'); if (s) { const w = SEMAP[s.dataset.se]; if (w) toast(`${w.kanji}（${w.kana}）— ${w.vi}`); } });
+  el.addEventListener('click', e => { const s = e.target.closest('.se-w[data-se]'); if (s) { const k = s.dataset.se, w = k[0] === '@' ? WMAP[k.slice(1)] : SEMAP[k]; if (w) toast(`${w.se ? 'SE' : 'Unit ' + w.u}: ${w.kanji && w.kanji !== w.kana ? w.kanji + '（' + w.kana + '）' : w.kana} — ${w.vi}`); } });
   const box = $('.rqs', el);
   box.innerHTML = R.qs.map((q, i) => `<div class="eq" data-i="${i}"><div class="qprompt"><span class="qn">問${i + 1}.</span><span class="jp">${esc(q.q)}</span></div><textarea class="inp jp" rows="2" style="width:100%;font-size:17px" placeholder="Viết câu trả lời bằng tiếng Nhật…"></textarea><div class="fbw"></div></div>`).join('');
   const total = () => sc.reduce((a, b) => a + (b || 0), 0);
@@ -882,7 +883,7 @@ function readBlock(el, R, { onDone, back, next } = {}) {
   const drawFb = i => {
     const q = R.qs[i], d = $(`.eq[data-i="${i}"]`, el), ans = $('textarea', d).value;
     d.classList.remove('res-ok', 'res-bad'); d.classList.add(sc[i] >= 0.5 ? 'res-ok' : 'res-bad');
-    $('.fbw', d).innerHTML = `<div class="fb info">Đáp án mẫu: <span class="jp" style="font-size:17px"><b>${esc(q.a)}</b></span> ${spk(q.a)}<div class="small">${esc(q.av)}</div>
+    $('.fbw', d).innerHTML = `<div class="fb info">Đáp án mẫu: <span class="jp" style="font-size:17px"><b>${esc(q.a)}</b></span> ${spk(q.a)}<div class="small">${esc(q.av)}</div>${q.trap ? `<div class="trap mt">🪤 <b>Bẫy:</b> ${esc(q.trap)}</div>` : ''}
       <div class="small mt">Ý chính cần có: ${q.kw.map(g => `<span class="pill ${kwHit(ans, g) ? 'ok' : 'warn'}" style="margin:2px">${kwHit(ans, g) ? '✓' : '✗'} <span class="jp">${esc(g[0])}</span></span>`).join('')} · Câu chứa đáp án được <mark class="ans">tô xanh</mark> trong bài.</div>
       <div class="row mt">${[[0.5, '✓ Đúng (0.5đ)'], [0.25, '½ (0.25đ)'], [0, '✗ Sai (0đ)']].map(([v, t]) => `<button class="btn sm ${sc[i] === v ? 'dark' : ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
     $$('[data-v]', d).forEach(b => b.onclick = () => { sc[i] = +b.dataset.v; drawFb(i); showRes(); });
@@ -900,7 +901,7 @@ function readBlock(el, R, { onDone, back, next } = {}) {
   if (next) $('[data-nx]', el).onclick = next;
 }
 function skRead(el) {
-  const mb = modeTabs(el, [['list', `📖 Bài đọc (${RD.length} bài)`], ['test', '🏁 Kiểm tra']], 'list');
+  const mb = modeTabs(el, [['list', `📖 Tất cả bài (${RD.length})`], ['trap', `🪤 Bài có bẫy (${RD.filter(r => r.trap).length})`], ['test', '🏁 Kiểm tra']], 'list');
   const back = () => viewSkills();
   if (SS.mode === 'test') return testCard(mb, 'read', '1 bài đọc ngẫu nhiên, 2 câu hỏi tự luận (2 × 0.5đ = 1đ) — giống phần đọc hiểu yomimono (SE) trong đề thi. Bạn tự chấm lại theo đáp án mẫu nếu cần.', () => {
     const R = RD[Math.random() * RD.length | 0]; window.scrollTo(0, 0);
@@ -909,11 +910,11 @@ function skRead(el) {
   const units = [...new Set(RD.map(r => r.u))];
   if (!units.includes(SS.unit)) SS.unit = 'all';
   unitTabs(mb, units);
-  const list = RD.filter(r => SS.unit === 'all' || r.u === SS.unit);
+  const list = RD.filter(r => (SS.unit === 'all' || r.u === SS.unit) && (SS.mode !== 'trap' || r.trap));
   const grid = document.createElement('div'); mb.appendChild(grid);
   const open = k => { window.scrollTo(0, 0); const R = list[k]; readBlock(grid, R, { onDone: pct => record('read', R.id, pct), back: () => viewSkills(), next: k + 1 < list.length ? () => open(k + 1) : null }); };
-  grid.innerHTML = `<p class="small">Bài đọc viết theo từ vựng SE (đủ ${SE.length}/${SE.length} từ), mỗi bài 2 câu hỏi tự luận × 0.5đ. Đọc bài, trả lời bằng tiếng Nhật rồi bấm <b>Nộp bài</b> để xem đáp án mẫu.</p>
-    <div class="grid g3">${list.map((R, k) => { const b = (P.read || {})[R.id]; return `<div class="card" style="padding:14px"><div class="small">${uLabel(R.u)} · ${R.id}</div><h3 class="jp" style="margin:4px 0 8px">${esc(rdPlain(R.title))}</h3><div class="small jp" style="min-height:40px">${esc(rdPlain(R.p[0]).slice(0, 40))}…</div><div class="row mt">${b != null ? pill(b, b >= 70) : '<span class="small">Chưa làm</span>'}<span class="spacer"></span><button class="btn ${b != null ? '' : 'pri'} sm" data-rk="${k}">Đọc bài</button></div></div>`; }).join('')}</div>`;
+  grid.innerHTML = `<p class="small">Bài đọc viết theo từ vựng SE (bài 🪤 trộn thêm từ vựng Unit và cài chi tiết dễ đánh lừa; đủ ${SE.length}/${SE.length} từ), mỗi bài 2 câu hỏi tự luận × 0.5đ. Đọc bài, trả lời bằng tiếng Nhật rồi bấm <b>Nộp bài</b> để xem đáp án mẫu.</p>
+    <div class="grid g3">${list.map((R, k) => { const b = (P.read || {})[R.id]; return `<div class="card" style="padding:14px"><div class="small">${uLabel(R.u)} · ${R.id}${R.trap ? ' · <b style="color:var(--accent)">🪤 Có bẫy</b>' : ''}</div><h3 class="jp" style="margin:4px 0 8px">${esc(rdPlain(R.title))}</h3><div class="small jp" style="min-height:40px">${esc(rdPlain(R.p[0]).slice(0, 40))}…</div><div class="row mt">${b != null ? pill(b, b >= 70) : '<span class="small">Chưa làm</span>'}<span class="spacer"></span><button class="btn ${b != null ? '' : 'pri'} sm" data-rk="${k}">Đọc bài</button></div></div>`; }).join('')}</div>`;
   $$('[data-rk]', grid).forEach(b => b.onclick = () => open(+b.dataset.rk));
 }
 
