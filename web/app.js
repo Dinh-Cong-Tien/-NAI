@@ -499,7 +499,7 @@ function viewVocab() {
   const wrongN = ALLW.filter(w => P.wrong[w.id]).length;
   const units = [...VUNITS, 'SE', 'all', 'wrong'];
   const lbl = k => k === 'all' ? 'Tất cả' : k === 'wrong' ? `Từ sai (${wrongN})` : uLabel(k);
-  const pool = k => k === 'SE' ? SE : k === 'all' ? W : k === 'wrong' ? ALLW.filter(w => P.wrong[w.id]) : W.filter(w => w.u === k);
+  const pool = k => k === 'SE' ? SE : k === 'all' ? ALLW : k === 'wrong' ? ALLW.filter(w => P.wrong[w.id]) : W.filter(w => w.u === k);
   const words = pool(VS.unit);
   const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['use', '🧩 Cách dùng từ'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
   const testable = !['all', 'wrong'].includes(VS.unit);
@@ -516,7 +516,7 @@ function viewVocab() {
   if (VS.mode === 'list') return vocabList(el, words);
   if (VS.mode === 'flash') return flashcards(el, words);
   const types = VS.mode === 'type' ? ['type'] : ['jp2vi', 'vi2jp', 'read'];
-  const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả unit' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
+  const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả (Unit + SE)' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
   if (VS.mode === 'mcq') return startCard(el, { title: `✅ Trắc nghiệm dạng đề – ${ul} (${words.length} từ)`, desc: 'Cho cả câu, chọn cách đọc (A–D) của từ gạch chân; từ không có kanji thì chọn từ điền vào chỗ trống. Câu sai được lưu vào "Từ sai".', list: words, n: 20, make: w => qCtx(w, words), run: 'Trắc nghiệm', back, key: vk });
   if (VS.mode === 'mean') return startCard(el, { title: `🔤 Trắc nghiệm nghĩa – ${ul} (${words.length} từ)`, desc: 'Luyện nghĩa: Nhật → Việt và Việt → Nhật.', list: words, n: 20, make: w => qVocab(w, Math.random() < .5 ? 'jp2vi' : 'vi2jp', words), run: 'Trắc nghiệm nghĩa', back, key: vk });
   if (VS.mode === 'use') {
