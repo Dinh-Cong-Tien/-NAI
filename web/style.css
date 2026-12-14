@@ -176,3 +176,6 @@ input.cz.bad{border-color:var(--bad);background:var(--bad-soft);color:#8a2318;te
 .fc .hv i{color:var(--muted);font-style:normal;margin:0 2px}
 .qnav{margin-top:10px}
 .fb .hv{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;font-weight:600}.fb .hv b{font-family:var(--jp);margin-right:2px}.fb .hv i{font-style:normal;margin:0 2px;color:var(--muted)}
+.why{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--line);color:var(--ink);font-size:14px}
+.why-h{font-weight:700;margin-bottom:4px}
+.why ul{margin:0;padding-left:18px}.why li{margin:4px 0;line-height:1.5}

@@ -117,6 +117,54 @@ function distract(correct, pool, n = 3) {
 function mcq(correct, wrongs) { const opts = shuffle([correct, ...wrongs]); return { opts, ans: opts.indexOf(correct) }; }
 
 /* ================= question builders ================= */
+/* ---- Giải thích vì sao các đáp án còn lại sai ---- */
+const WHY_OV = {
+  'とても': 'rất (dùng với câu khẳng định)', 'なに': 'cái gì', 'いつ': 'khi nào', 'どれ': 'cái nào', 'いつも': 'lúc nào cũng',
+  '枚': 'lượng từ đếm vật mỏng, phẳng (giấy, áo…)', '本': 'lượng từ đếm vật dài (chai, bút…)', '台': 'lượng từ đếm máy móc, xe', '冊': 'lượng từ đếm sách, vở',
+  'はず': 'chắc chắn là ~ (dự đoán)', 'わけ': 'lý do / có nghĩa là', 'くせ': 'tật, thói quen xấu',
+  '息を吸って': 'hít thở', '足を踏んで': 'giẫm lên chân', '葉を包んで': 'gói lá',
+  'すぎました': '(V-すぎる) làm ~ quá mức', '込んだ': '(V-込む) ~ vào trong', '出した': '(V-出す) bỗng bắt đầu ~', '出して': '(V-出す) bỗng bắt đầu ~',
+  '終わった': '(V-終わる) làm xong ~', '終わりました': '(V-終わる) làm xong ~', '終わって': '(V-終わる) làm xong ~',
+  'を交換する': 'đổi / thay ~', 'を入力する': 'nhập ~', 'を入力して': 'nhập ~', 'を訪問する': 'đến thăm ~', 'を繋ぐ': 'nối ~',
+  'を壊して': 'làm hỏng ~', 'を壊す': 'làm hỏng ~', 'を間違えて': 'nhầm ~', 'を間違える': 'nhầm ~', 'を破る': 'phá vỡ ~',
+  'てみて': '(V-てみる) thử làm ~', 'てあげて': '(V-てあげる) làm ~ cho người khác', 'てあげます': '(V-てあげる) làm ~ cho người khác', 'てもらいます': '(V-てもらう) được người khác làm ~ cho',
+  'ておく': '(V-ておく) làm sẵn ~', 'てしまう': '(V-てしまう) lỡ ~ / ~ mất rồi', '詳しくない': 'không rành, không am hiểu',
+  'しかってくれました': 'đã mắng (cho)', 'ほえてくれました': 'đã sủa (cho)', 'ころんでくれました': 'đã ngã (cho)',
+  'すって': 'hút / hít', 'ふんで': 'giẫm', 'ついで': 'rót', 'つがれて': 'được rót',
+  'さいています': 'đang nở (hoa)', 'さいている': 'đang nở (hoa)', 'さかない': 'không nở (hoa)', 'さく': 'nở (hoa)',
+  '育ちました': 'lớn lên', '育ちます': 'lớn lên', 'チェックイン': 'làm thủ tục check-in', 'うごいている': 'đang chuyển động',
+};
+const cpre = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+function wordOf(s) {
+  let best = null, bs = 0;
+  for (const w of ALLW) for (const f of [clean(main(w)), clean(w.kana)]) {
+    if (!f) continue; if (f === s) return w;
+    const c = cpre(s, f); if ((c >= 2 || (c >= 1 && hasKanji(s[0]))) && c > bs) { bs = c; best = w; }
+  }
+  return best;
+}
+const meanOf = s => { if (WHY_OV[s]) return WHY_OV[s]; const w = wordOf(s); return w ? `${full(w)} – ${w.vi}` : ''; };
+const whyWord = o => { const m = meanOf(o); return m ? `nghĩa là “${esc(m)}”, không hợp với nghĩa của câu.` : 'không hợp với nghĩa / ngữ pháp của câu.'; };
+function readDiff(r, v) {
+  const tag = c => `<b class="jp">${esc(c)}</b>`;
+  const other = ALLW.find(w => clean(w.kana) === v);
+  if (other) return `là cách đọc của từ <span class="jp">${esc(full(other))}</span> (${esc(other.vi)}). Đọc đúng: ${tag(r)}.`;
+  const lng = c => c === 'う' || c === 'い' ? `trường âm ${tag(c)}` : c === 'っ' ? `âm ngắt ${tag('っ')}` : c === 'ん' ? `âm ${tag('ん')}` : tag(c);
+  if (v.length === r.length - 1) for (let i = 0; i < r.length; i++) if (r.slice(0, i) + r.slice(i + 1) === v) return `thiếu ${lng(r[i])}. Đọc đúng: ${tag(r)}.`;
+  if (v.length === r.length + 1) for (let i = 0; i < v.length; i++) if (v.slice(0, i) + v.slice(i + 1) === r) return `thừa ${lng(v[i])}. Đọc đúng: ${tag(r)}.`;
+  if (v.length === r.length) {
+    const d = [...r].map((c, i) => c !== v[i] ? i : -1).filter(i => i >= 0);
+    if (d.length === 1) { const a = r[d[0]], b = v[d[0]];
+      const kind = DK[a] === b ? 'nhầm âm đục / âm trong' : PK[a] === b ? 'nhầm âm bán đục' : 'ゃゅょ'.includes(a) && 'ゃゅょ'.includes(b) ? 'nhầm âm ghép' : 'sai âm';
+      return `${kind}: ${tag(a)} → ${tag(b)}. Đọc đúng: ${tag(r)}.`; }
+  }
+  return `đọc sai. Đọc đúng: ${tag(r)}.`;
+}
+function kanjiDiff(right, wrong) {
+  const H = window.HV || {}, a = [...right], b = [...wrong], out = [];
+  b.forEach((c, i) => { if (c !== a[i]) out.push(`chữ <b class="jp">${esc(c)}</b>${H[c] ? ' (' + H[c] + ')' : ''} trông giống nhưng không phải <b class="jp">${esc(a[i] || '')}</b>${H[a[i]] ? ' (' + H[a[i]] + ')' : ''}`); });
+  return out.length ? out.join('; ') + '.' : 'viết sai.';
+}
 function qVocab(w, type, pool) {
   const same = pool.filter(x => x !== w);
   const glob = (w.se ? SE : W).filter(x => x !== w);
@@ -125,16 +173,16 @@ function qVocab(w, type, pool) {
   if (type === 'read' && !hasKanji(main(w))) type = 'jp2vi';
   if (type === 'jp2vi') {
     const m = mcq(w.vi, fill(x => x.vi));
-    return { kind: 'mcq', tag: 'Chọn nghĩa đúng', say: w.kana, prompt: `<div><span class="jp">${esc(main(w))}</span>${subTxt}</div>`, ...m, wid: w.id, review: `${full(w)} = ${w.vi}` };
+    return { kind: 'mcq', why: o => { const x = ALLW.find(y => y.vi === o); return x ? `là nghĩa của từ <span class="jp">${esc(full(x))}</span>.` : ''; }, tag: 'Chọn nghĩa đúng', say: w.kana, prompt: `<div><span class="jp">${esc(main(w))}</span>${subTxt}</div>`, ...m, wid: w.id, review: `${full(w)} = ${w.vi}` };
   }
   if (type === 'vi2jp') {
     const m = mcq(main(w), fill(main));
-    return { kind: 'mcq', tag: 'Chọn từ tiếng Nhật', prompt: esc(w.vi), ...m, wid: w.id, review: `${w.vi} = ${full(w)}`, explain: `<span class="jp">${esc(full(w))}</span> ${spk(w.kana)}` };
+    return { kind: 'mcq', why: o => { const x = ALLW.find(y => main(y) === o); return x ? `nghĩa là “${esc(x.vi)}”.` : ''; }, tag: 'Chọn từ tiếng Nhật', prompt: esc(w.vi), ...m, wid: w.id, review: `${w.vi} = ${full(w)}`, explain: `<span class="jp">${esc(full(w))}</span> ${spk(w.kana)}` };
   }
   if (type === 'read') {
     const kpool = (same.filter(x => hasKanji(main(x))).length >= 3 ? same.filter(x => hasKanji(main(x))) : glob.filter(x => hasKanji(main(x))));
     const m = mcq(clean(w.kana), distract(clean(w.kana), kpool.map(x => clean(x.kana))));
-    return { kind: 'mcq', tag: 'Chọn cách đọc đúng', prompt: `<span class="jp huge">${esc(main(w))}</span>`, ...m, wid: w.id, review: `${full(w)} – ${w.vi}`, explain: `Nghĩa: ${esc(w.vi)} ${spk(w.kana)}` };
+    return { kind: 'mcq', why: o => readDiff(clean(w.kana), o), tag: 'Chọn cách đọc đúng', prompt: `<span class="jp huge">${esc(main(w))}</span>`, ...m, wid: w.id, review: `${full(w)} – ${w.vi}`, explain: `Nghĩa: ${esc(w.vi)} ${spk(w.kana)}` };
   }
   // type
   return { kind: 'input', tag: 'Gõ cách đọc tiếng Nhật (hiragana/romaji)', prompt: esc(w.vi), accept: [clean(w.kana), clean(main(w))], show: full(w), say: null, wid: w.id, sayAfter: w.kana, review: `${w.vi} = ${full(w)}` };
@@ -189,13 +237,13 @@ function qCtx(w, pool) {
     let wr = pickVariants(p.reading, p.surface);
     if (wr.length < 3) wr = wr.concat(distract(p.reading, pool.map(x => clean(x.kana)).filter(x => !wr.includes(x)), 3 - wr.length));
     const m = mcq(p.reading, wr);
-    return { kind: 'mcq', tag: 'Chọn cách đọc đúng của từ gạch chân', prompt: `<span class="jp">${esc(p.before)}<u class="tgt">${esc(p.surface)}</u>${esc(p.after)}</span>`, ...m, optClass: 'jp', wid: w.id, explain, review: `${plain} → ${p.surface}（${p.reading}）` };
+    return { kind: 'mcq', why: o => readDiff(p.reading, o), tag: 'Chọn cách đọc đúng của từ gạch chân', prompt: `<span class="jp">${esc(p.before)}<u class="tgt">${esc(p.surface)}</u>${esc(p.after)}</span>`, ...m, optClass: 'jp', wid: w.id, explain, review: `${plain} → ${p.surface}（${p.reading}）` };
   }
   const kanaOnly = x => x !== w && !hasKanji(clean(main(x)));
   let cand = pool.filter(kanaOnly).map(x => clean(main(x)));
   if (cand.filter(x => x !== p.surface).length < 3) cand = cand.concat((w.se ? SE : W).filter(kanaOnly).map(x => clean(main(x))));
   const m = mcq(p.surface, distract(p.surface, cand));
-  return { kind: 'mcq', tag: 'Chọn từ thích hợp điền vào chỗ trống', prompt: `<span class="jp">${esc(p.before)}<b class="tgt">（　　　）</b>${esc(p.after)}</span>`, ...m, optClass: 'jp', wid: w.id, explain, review: `${plain}（${p.surface}）` };
+  return { kind: 'mcq', why: whyWord, tag: 'Chọn từ thích hợp điền vào chỗ trống', prompt: `<span class="jp">${esc(p.before)}<b class="tgt">（　　　）</b>${esc(p.after)}</span>`, ...m, optClass: 'jp', wid: w.id, explain, review: `${plain}（${p.surface}）` };
 }
 const genCtx = (pool, n) => sample(pool, Math.min(n, pool.length)).map(w => qCtx(w, pool));
 function genVocab(pool, n, types) {
@@ -203,16 +251,16 @@ function genVocab(pool, n, types) {
 }
 function qGrammar(g) {
   const m = mcq(g[3][0], g[3].slice(1));
-  return { kind: 'mcq', tag: `Ngữ pháp · ${uLabel(g[0])} · ${g[1]}`, prompt: `<span class="jp">${esc(g[2]).replace('（　）', '<b style="color:var(--accent)">（　　）</b>')}</span>`, ...m, explain: esc(g[4]) + `<div class="jp mt">→ ${esc(g[2].replace('（　）', g[3][0]))} ${spk(g[2].replace('（　）', g[3][0]))}</div>`, review: g[2].replace('（　）', `【${g[3][0]}】`) };
+  return { kind: 'mcq', why: o => `không phù hợp ngữ pháp trong câu này — ở đây phải dùng <b class="jp">${esc(g[3][0])}</b>.`, tag: `Ngữ pháp · ${uLabel(g[0])} · ${g[1]}`, prompt: `<span class="jp">${esc(g[2]).replace('（　）', '<b style="color:var(--accent)">（　　）</b>')}</span>`, ...m, explain: esc(g[4]) + `<div class="jp mt">→ ${esc(g[2].replace('（　）', g[3][0]))} ${spk(g[2].replace('（　）', g[3][0]))}</div>`, review: g[2].replace('（　）', `【${g[3][0]}】`) };
 }
 function qPattern(g) {
   const m = mcq(g[2], distract(g[2], GRAMMAR.map(x => x[2])));
-  return { kind: 'mcq', tag: 'Mẫu ngữ pháp → ý nghĩa', prompt: `<span class="jp">${esc(g[1])}</span>`, ...m, explain: `Ví dụ: <span class="jp">${esc(g[3])}</span> ${spk(g[3])}<br>${esc(g[4])}`, review: `${g[1]}: ${g[2]}` };
+  return { kind: 'mcq', why: o => { const x = GRAMMAR.find(y => y[2] === o); return x ? `là ý nghĩa của mẫu <span class="jp">${esc(x[1])}</span>.` : ''; }, tag: 'Mẫu ngữ pháp → ý nghĩa', prompt: `<span class="jp">${esc(g[1])}</span>`, ...m, explain: `Ví dụ: <span class="jp">${esc(g[3])}</span> ${spk(g[3])}<br>${esc(g[4])}`, review: `${g[1]}: ${g[2]}` };
 }
 function qJ2V(s) {
   const same = SENT.filter(x => x.u === s.u && x !== s);
   const m = mcq(s.vi, distract(s.vi, same.map(x => x.vi)));
-  return { kind: 'mcq', tag: 'Dịch Nhật → Việt', say: s.ja, prompt: `<span class="jp">${esc(s.ja)}</span>`, ...m, review: `${s.ja} = ${s.vi}` };
+  return { kind: 'mcq', why: o => { const x = SENT.find(y => y.vi === o); return x ? `là nghĩa của câu khác: <span class="jp">${esc(x.ja)}</span>.` : ''; }, tag: 'Dịch Nhật → Việt', say: s.ja, prompt: `<span class="jp">${esc(s.ja)}</span>`, ...m, review: `${s.ja} = ${s.vi}` };
 }
 function qJ2Vfree(s) { return { kind: 'selfvi', tag: 'Tự dịch Nhật → Việt', say: s.ja, prompt: `<span class="jp">${esc(s.ja)}</span>`, model: s.vi, review: `${s.ja} = ${s.vi}` }; }
 function sentAccept(s) { return [s.ja, s.kana, ...s.alt]; }
@@ -222,7 +270,7 @@ function qKRead(k) { return { kind: 'input', tag: 'Viết cách đọc (hiragana
 function qKPick(k, pool) {
   const wr = k.d ? k.d : distract(k.k, pool.map(x => x.k));
   const m = mcq(k.k, wr);
-  return { kind: 'mcq', tag: 'Chọn chữ Hán đúng', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, ...m, optClass: 'jp', explain: `<span class="jp">${esc(k.k)}（${esc(k.r)}）</span>`, review: `${k.r} = ${k.k}` };
+  return { kind: 'mcq', why: o => kanjiDiff(k.k, o), tag: 'Chọn chữ Hán đúng', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, ...m, optClass: 'jp', explain: `<span class="jp">${esc(k.k)}（${esc(k.r)}）</span>`, review: `${k.r} = ${k.k}` };
 }
 function qKDraw(k) { return { kind: 'draw', tag: 'Viết tay chữ Hán', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, target: k.k, show: `${k.k}（${k.r}）`, review: `${k.r} = ${k.k}` }; }
 /* ---- Cách dùng từ & Điền kanji (dữ liệu usage.js / ksim.js) ---- */
@@ -231,7 +279,7 @@ const KFILL = USE.filter(x => hasKanji(x.surface));
 const useExplain = x => { const plain = x.before + x.surface + x.after; return `<span class="jp">${esc(plain)}</span> ${spk(plain)}<div class="mt small">${esc(x.vi)}</div><div class="mt small"><span class="jp">${esc(full(x.w))}</span>: ${esc(x.w.vi)}</div>${hvLine(x.surface)}`; };
 function qUsage(x) {
   const m = mcq(x.surface, x.d);
-  return { kind: 'mcq', tag: 'Chọn từ thích hợp điền vào chỗ trống', prompt: `<span class="jp">${esc(x.before)}<b class="tgt">（　　　）</b>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.before}【${x.surface}】${x.after}` };
+  return { kind: 'mcq', why: whyWord, tag: 'Chọn từ thích hợp điền vào chỗ trống', prompt: `<span class="jp">${esc(x.before)}<b class="tgt">（　　　）</b>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.before}【${x.surface}】${x.after}` };
 }
 function kanjiFakes(s) {
   const S = window.KSIM || {}, cs = [...s], pos = cs.map((c, i) => S[c] ? i : -1).filter(i => i >= 0), out = new Set();
@@ -242,15 +290,15 @@ function kanjiFakes(s) {
 }
 function qKFill(x) {
   const m = mcq(x.surface, kanjiFakes(x.surface));
-  return { kind: 'mcq', tag: 'Chọn cách viết kanji đúng của từ gạch chân', prompt: `<span class="jp">${esc(x.before)}<u class="tgt">${esc(x.reading)}</u>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.reading} → ${x.surface}` };
+  return { kind: 'mcq', why: o => kanjiDiff(x.surface, o), tag: 'Chọn cách viết kanji đúng của từ gạch chân', prompt: `<span class="jp">${esc(x.before)}<u class="tgt">${esc(x.reading)}</u>${esc(x.after)}</span>`, ...m, optClass: 'jp', wid: x.w.id, explain: useExplain(x), review: `${x.reading} → ${x.surface}` };
 }
 function qListen(it, kind) {
   if (kind === 'word') {
     const m = mcq(it.vi, distract(it.vi, W.map(x => x.vi)));
-    return { kind: 'mcq', tag: 'Nghe và chọn nghĩa', autoSay: it.kana, prompt: `<button class="btn dark" data-say="${esc(clean(it.kana))}">🔊 Nghe lại</button>`, ...m, explain: `<span class="jp">${esc(full(it))}</span>`, review: `${full(it)} = ${it.vi}` };
+    return { kind: 'mcq', why: o => { const x = ALLW.find(y => y.vi === o); return x ? `là nghĩa của từ <span class="jp">${esc(full(x))}</span>.` : ''; }, tag: 'Nghe và chọn nghĩa', autoSay: it.kana, prompt: `<button class="btn dark" data-say="${esc(clean(it.kana))}">🔊 Nghe lại</button>`, ...m, explain: `<span class="jp">${esc(full(it))}</span>`, review: `${full(it)} = ${it.vi}` };
   }
   const m = mcq(it.vi, distract(it.vi, SENT.map(x => x.vi)));
-  return { kind: 'mcq', tag: 'Nghe câu và chọn nghĩa', autoSay: it.ja, prompt: `<button class="btn dark" data-say="${esc(it.ja)}">🔊 Nghe lại</button>`, ...m, explain: `<span class="jp">${esc(it.ja)}</span>`, review: `${it.ja} = ${it.vi}` };
+  return { kind: 'mcq', why: o => { const x = SENT.find(y => y.vi === o); return x ? `là nghĩa của câu khác: <span class="jp">${esc(x.ja)}</span>.` : ''; }, tag: 'Nghe câu và chọn nghĩa', autoSay: it.ja, prompt: `<button class="btn dark" data-say="${esc(it.ja)}">🔊 Nghe lại</button>`, ...m, explain: `<span class="jp">${esc(it.ja)}</span>`, review: `${it.ja} = ${it.vi}` };
 }
 
 /* ================= question renderer ================= */
@@ -258,6 +306,11 @@ let keyHandler = null;
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
 const fbHtml = (ok, extra) => `<div class="fb ${ok ? 'ok' : 'bad'}">${ok ? '✓ Chính xác!' : '✗ Chưa đúng.'} ${extra || ''}</div>`;
 
+function whyHtml(q) {
+  if (!q.why) return '';
+  const li = q.opts.map((o, k) => { if (k === q.ans) return ''; const r = q.why(o); return r ? `<li><b>${'ABCD'[k]}. <span class="${q.optClass || ''}">${esc(o)}</span></b> — ${r}</li>` : ''; }).join('');
+  return li ? `<div class="why"><div class="why-h">Vì sao không chọn các đáp án còn lại?</div><ul>${li}</ul></div>` : '';
+}
 function renderQ(q, card, opt = {}) {
   const exam = !!opt.exam;
   card.innerHTML = `${q.tag && !opt.noTag ? `<div class="qtag">${q.tag}</div>` : ''}<div class="qprompt">${opt.num ? `<span class="qn">${opt.num}.</span>` : ''}${q.say ? spk(q.say) : ''}${q.prompt}</div><div class="qbody"></div><div class="fbw"></div><div class="qfoot"></div>`;
@@ -282,7 +335,7 @@ function renderQ(q, card, opt = {}) {
     btns.forEach(b => b.onclick = () => {
       if (ctl.done) return; ctl.sel = +b.dataset.k;
       if (exam) { btns.forEach(x => x.classList.toggle('sel', x === b)); return; }
-      const ok = ctl.grade(); ctl.reveal(); end(ok, q.explain ? `<div class="mt">${q.explain}</div>` : '');
+      const ok = ctl.grade(); ctl.reveal(); end(ok, (q.explain ? `<div class="mt">${q.explain}</div>` : '') + whyHtml(q));
     });
     ctl.key = n => btns[n - 1] && btns[n - 1].click();
     if (q.autoSay) setTimeout(() => speak(q.autoSay), 250);
