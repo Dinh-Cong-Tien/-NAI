@@ -185,3 +185,7 @@ mark.ans{background:#c9f2d3;color:inherit;border-radius:3px}
 .yomi .v[hidden]{display:none}
 .se-w.u-w{background:#dcecff;border-bottom-color:#3b7dd8}
 .trap{padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f3c78a;color:#7a4a00}
+.tr-btn{position:absolute;z-index:60;padding:6px 12px;border-radius:999px;border:0;background:var(--ink,#222);color:#fff;font-weight:700;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.tr-pop{position:absolute;z-index:61;width:min(380px,92vw);background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.tr-pop .tr-loc{border-top:1px dashed var(--line);padding-top:6px}.tr-pop .tr-loc>div{margin:3px 0}
+.tr-btn[hidden],.tr-pop[hidden]{display:none}

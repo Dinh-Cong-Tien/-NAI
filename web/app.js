@@ -1130,5 +1130,49 @@ function startExam(k) {
   document.addEventListener('click', navGuard, true); cleanup.push(() => document.removeEventListener('click', navGuard, true));
 }
 
+/* ================= bôi đen → nút Dịch ================= */
+(() => {
+  const btn = document.createElement('button'); btn.className = 'tr-btn'; btn.type = 'button'; btn.textContent = '🌐 Dịch'; btn.hidden = true;
+  const pop = document.createElement('div'); pop.className = 'tr-pop'; pop.hidden = true;
+  document.body.append(btn, pop);
+  let selText = '', selRect = null;
+  const isJa = s => /[ぁ-ゖァ-ヺー一-龯々]/.test(s);
+  const hideBtn = () => { btn.hidden = true; };
+  const hidePop = () => { pop.hidden = true; };
+  const place = (node, r, below) => { node.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - node.offsetWidth - 8)) + 'px'; node.style.top = (window.scrollY + (below ? r.bottom + 8 : r.top - node.offsetHeight - 8)) + 'px'; };
+  const check = () => {
+    const sel = window.getSelection(); const t = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+    const a = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    if (!t || t.length > 300 || $('.exam-bar') || (a && a.closest('input,textarea,.tr-pop'))) { hideBtn(); return; }
+    selText = t; selRect = sel.getRangeAt(0).getBoundingClientRect();
+    btn.hidden = false; place(btn, selRect, false);
+    if (window.scrollY + selRect.top - btn.offsetHeight - 8 < window.scrollY + 4) place(btn, selRect, true);
+  };
+  let tm; document.addEventListener('selectionchange', () => { clearTimeout(tm); tm = setTimeout(check, 250); });
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', e => { e.stopPropagation(); show(selText, selRect); hideBtn(); });
+  document.addEventListener('mousedown', e => { if (!pop.hidden && !e.target.closest('.tr-pop')) hidePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { hidePop(); hideBtn(); } });
+  window.addEventListener('hashchange', () => { hidePop(); hideBtn(); });
+  const lookup = t => {
+    const s = clean(t).replace(/\s/g, ''); if (!isJa(s)) return [];
+    return ALLW.map(w => { const ks = [clean(main(w)), clean(w.kana)].map(k => k.replace(/[〜～]/g, '')).filter(k => k); let sc = 0;
+      ks.forEach(k => { if (k === s) sc = Math.max(sc, 1000); else if (k.length >= 2 && s.includes(k)) sc = Math.max(sc, 100 + k.length); else if (s.length >= 2 && k.includes(s)) sc = Math.max(sc, 50 - k.length); }); return [sc, w]; })
+      .filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 6).map(x => x[1]);
+  };
+  const show = (t, r) => {
+    const ja = isJa(t), tl = ja ? 'vi' : 'ja', loc = lookup(t);
+    pop.innerHTML = `<div class="row" style="flex-wrap:nowrap"><b class="${ja ? 'jp' : ''}" style="flex:1;word-break:break-all">${esc(t.length > 80 ? t.slice(0, 80) + '…' : t)}</b>${ja ? spk(t) : ''}<button class="btn sm" data-x>✕</button></div>
+      <div class="tr-res mt">⏳ Đang dịch…</div>
+      ${loc.length ? `<div class="tr-loc mt"><div class="small"><b>📚 Trong từ vựng ôn tập:</b></div>${loc.map(w => `<div class="small"><span class="jp"><b>${esc(main(w))}</b>${w.kana && clean(w.kana) !== clean(main(w)) ? `（${esc(w.kana)}）` : ''}</span> — ${esc(w.vi)} <span class="kbd">${w.se ? 'SE' : 'Unit ' + w.u}</span></div>`).join('')}</div>` : ''}`;
+    pop.hidden = false; place(pop, r, true);
+    $('[data-x]', pop).onclick = hidePop;
+    const res = $('.tr-res', pop), my = (show.n = (show.n || 0) + 1);
+    fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${tl}&dt=t&q=${encodeURIComponent(t)}`)
+      .then(x => x.json()).then(j => { if (my !== show.n) return; const out = (j[0] || []).map(x => x[0]).join(''); res.innerHTML = `<span class="small">${ja ? '🇻🇳 Bản dịch (máy dịch):' : '🇯🇵 Tiếng Nhật (máy dịch):'}</span><div class="${ja ? '' : 'jp'}" style="font-size:16px"><b>${esc(out)}</b> ${ja ? '' : spk(out)}</div>`; })
+      .catch(() => { if (my === show.n) res.innerHTML = '<span class="small">⚠️ Không dịch được (cần kết nối mạng).</span>'; });
+  };
+})();
+
 go();
 })();
