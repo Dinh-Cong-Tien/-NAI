@@ -13,7 +13,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('s
 
 /* ================= storage ================= */
 const KEY = 'ontn_v1';
-const blank = () => ({ vocab: {}, skills: {}, listen: {}, wrong: {}, exams: [], unlock: false, lv2: 1 });
+const blank = () => ({ vocab: {}, skills: {}, listen: {}, read: {}, ltf: {}, wrong: {}, exams: [], unlock: false, lv2: 1 });
 let P = (() => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return blank(); } })();
 if (!P.lv2) { P.listen = {}; P.lv2 = 1; } // điểm nghe cũ (trắc nghiệm) không còn tính
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
@@ -492,6 +492,7 @@ const SKILLS = [
   { key: 'vi2jp', name: '📝 Dịch Việt → Nhật', pass: 70 },
   { key: 'kanji', name: '✍️ Kanji', pass: 70 },
   { key: 'particle', name: '🧷 Trợ từ', pass: 70, opt: true },
+  { key: 'read', name: '📖 Đọc hiểu SE', pass: 70, opt: true },
 ];
 function listenPct() { return Math.round(LISTENING.reduce((a, l) => a + (P.listen[l.id] || 0), 0) / LISTENING.length); }
 function vocabStatus() { return [...VUNITS, 'SE'].map(k => ({ k, label: uLabel(k), best: P.vocab[k] || 0, ok: (P.vocab[k] || 0) >= 80 })); }
@@ -640,7 +641,7 @@ function viewSkills() {
     <div class="tabs big">${st.map(s => `<button class="tab ${SS.tab === s.key ? 'on' : ''}" data-t="${s.key}">${s.name}${s.ok ? ' ✓' : ''}</button>`).join('')}</div><div id="sbody"></div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { SS.tab = b.dataset.t; SS.mode = null; SS.unit = 'all'; viewSkills(); });
   const el = $('#sbody');
-  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji, particle: skParticle })[SS.tab](el);
+  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji, particle: skParticle, read: skRead })[SS.tab](el);
 }
 function modeTabs(el, modes, def) {
   if (!SS.mode || !modes.some(m => m[0] === SS.mode)) SS.mode = def;
@@ -770,10 +771,15 @@ function clozeBlock(L, container, { exam, onScore, numStart } = {}) {
   return { ctls, grade, scriptHtml: () => scriptOf(L), n: blanks.length };
 }
 function skListen(el) {
-  const mb = modeTabs(el, [['real', '🎧 Nghe đục lỗ (3 bài)'], ['qa', '❓ Câu hỏi nội dung'], ['word', '🔊 Nghe từ vựng'], ['sent', '🔊 Nghe câu']], 'real');
+  const mb = modeTabs(el, [['real', '🎧 Nghe đục lỗ (3 bài)'], ['qa', '❓ Câu hỏi nội dung'], ['tf', '⭕❌ Đúng / Sai'], ['word', '🔊 Nghe từ vựng'], ['sent', '🔊 Nghe câu']], 'real');
   if (SS.mode === 'qa') {
     mb.innerHTML = `<p class="small">Luyện thêm: nghe và trả lời câu hỏi nội dung (không tính vào hoàn thành).</p><div class="grid" id="lc"></div>`;
     LISTENING.forEach(L => { const c = document.createElement('div'); c.className = 'card listen-card'; c.innerHTML = `<h3 style="margin:0">🎧 ${L.title}</h3><div class="lb"></div>`; $('#lc').appendChild(c); listenBlock(L, $('.lb', c)); });
+    return;
+  }
+  if (SS.mode === 'tf') {
+    mb.innerHTML = `<p class="small">Nghe hội thoại rồi chọn mỗi câu là <b>⭕ Đúng</b> hay <b>❌ Sai</b> so với nội dung bài. Các câu phủ toàn bộ nội dung 3 bài nghe; sau khi nộp có giải thích và trích lời thoại làm căn cứ (không tính vào hoàn thành).</p><div class="grid" id="lc"></div>`;
+    LISTENING.forEach(L => { const c = document.createElement('div'); c.className = 'card listen-card'; const sc = P.ltf[L.id]; c.innerHTML = `<div class="row"><h3 style="margin:0">🎧 ${L.title} · ${((window.LTF || {})[L.id] || []).length} câu</h3><span class="spacer"></span>${sc != null ? pill(sc, sc >= 75) : ''}</div><div class="lb"></div>`; $('#lc').appendChild(c); tfBlock(L, $('.lb', c)); });
     return;
   }
   if (SS.mode === 'real') {
@@ -830,6 +836,105 @@ function skParticle(el) {
   }
   if (SS.mode === 'prac') return startCard(mb, { title: `✏️ Luyện trợ từ (${PQ.length} câu)`, desc: 'Chọn trợ từ thích hợp điền vào chỗ trống. Có giải thích đáp án đúng và vì sao các đáp án khác sai.', list: PQ, n: 20, make: qParticle, run: 'Trợ từ', back, key: 'p-prac' });
   testCard(mb, 'particle', '20 câu trợ từ ngẫu nhiên.', () => runQuiz(mb, { title: 'Kiểm tra trợ từ', gen: () => sample(PQ, 20).map(qParticle), rec: { kind: 'skills', key: 'particle', pass: 70 }, back }));
+}
+
+/* ---- Đọc hiểu (yomimono SE) ---- */
+const RD = window.READING || [];
+const SEMAP = Object.fromEntries(SE.map(w => [w.kanji, w]));
+function rdTok(s) { const out = []; let i = 0; s.replace(/\{([^}|]+)(?:\|([^}]+))?\}/g, (m, a, b, off) => { if (off > i) out.push({ t: s.slice(i, off) }); out.push({ t: a, w: SEMAP[b || a] }); i = off + m.length; return m; }); if (i < s.length) out.push({ t: s.slice(i) }); return out; }
+const rdPlain = s => rdTok(s).map(x => x.t).join('');
+function rdHtml(s, marks = []) {
+  const tk = rdTok(s), plain = tk.map(x => x.t).join('');
+  const rng = marks.map(h => { const k = plain.indexOf(h); return k < 0 ? null : [k, k + h.length]; }).filter(Boolean);
+  let pos = 0;
+  return tk.map(x => {
+    let h = '', cur = '', inM = null; const st = pos;
+    const flush = () => { if (cur) h += inM ? `<mark class="ans">${esc(cur)}</mark>` : esc(cur); cur = ''; };
+    for (let j = 0; j < x.t.length; j++) { const p = st + j, m = rng.some(([a, b]) => p >= a && p < b); if (m !== inM) flush(); inM = m; cur += x.t[j]; }
+    flush(); pos += x.t.length;
+    return x.w ? `<span class="se-w" data-se="${esc(x.w.kanji)}" title="${esc(x.w.kana + ' · ' + x.w.vi)}">${h}</span>` : h;
+  }).join('');
+}
+const jpNorm = s => (s || '').replace(/[\s　、。，．,.!！?？「」『』（）()・〜~]/g, '');
+const kwHit = (ans, g) => g.some(k => jpNorm(ans).includes(jpNorm(k)));
+function readBlock(el, R, { onDone, back, next } = {}) {
+  let marks = [], done = false;
+  const sc = R.qs.map(() => null);
+  el.innerHTML = `<div class="card"><div class="row"><span class="pill">${uLabel(R.u)}</span><span class="spacer"></span><button class="btn sm" data-sayall>🔊 Nghe cả bài</button><label class="small"><input type="checkbox" data-tr> Hiện bản dịch</label></div>
+    <h2 class="jp" style="margin:10px 0">${rdHtml(R.title)}</h2><div class="yomi jp"></div>
+    <p class="small">💡 Chữ <span class="se-w">tô vàng</span> là từ vựng SE — bấm vào để xem cách đọc và nghĩa.</p></div>
+    <div class="card mt"><h3>問題 <span class="small">(mỗi câu 0.5đ · tổng 1đ · trả lời tự luận bằng tiếng Nhật)</span></h3><div class="rqs"></div>
+    <div class="row mt" data-foot><button class="btn pri" data-sub>Nộp bài</button><span class="kbd">Trả lời thành câu, ví dụ: 〜からです。/〜と言いました。</span></div><div class="rres"></div></div>
+    <div class="row mt">${back ? '<button class="btn" data-bk>← Danh sách bài</button>' : ''}${next ? '<button class="btn" data-nx>Bài tiếp →</button>' : ''}</div>`;
+  const drawText = () => { $('.yomi', el).innerHTML = R.p.map((p, k) => `<p>${rdHtml(p, marks)}<span class="v"${$('[data-tr]', el).checked ? '' : ' hidden'}>${esc(R.v[k] || '')}</span></p>`).join(''); };
+  drawText();
+  $('[data-tr]', el).onchange = drawText;
+  $('[data-sayall]', el).onclick = () => speak(R.p.map(rdPlain).join(''), 0.85);
+  el.addEventListener('click', e => { const s = e.target.closest('.se-w[data-se]'); if (s) { const w = SEMAP[s.dataset.se]; if (w) toast(`${w.kanji}（${w.kana}）— ${w.vi}`); } });
+  const box = $('.rqs', el);
+  box.innerHTML = R.qs.map((q, i) => `<div class="eq" data-i="${i}"><div class="qprompt"><span class="qn">問${i + 1}.</span><span class="jp">${esc(q.q)}</span></div><textarea class="inp jp" rows="2" style="width:100%;font-size:17px" placeholder="Viết câu trả lời bằng tiếng Nhật…"></textarea><div class="fbw"></div></div>`).join('');
+  const total = () => sc.reduce((a, b) => a + (b || 0), 0);
+  const showRes = () => {
+    const t = total(), pct = Math.round(t / (R.qs.length * 0.5) * 100);
+    $('.rres', el).innerHTML = `<div class="fb ${pct >= 70 ? 'ok' : 'bad'} mt"><b>Điểm: ${t} / ${R.qs.length * 0.5}đ</b> (${pct}%) — có thể chấm lại từng câu nếu bạn viết đúng ý nhưng khác chữ.</div>`;
+    onDone && onDone(pct);
+  };
+  const drawFb = i => {
+    const q = R.qs[i], d = $(`.eq[data-i="${i}"]`, el), ans = $('textarea', d).value;
+    d.classList.remove('res-ok', 'res-bad'); d.classList.add(sc[i] >= 0.5 ? 'res-ok' : 'res-bad');
+    $('.fbw', d).innerHTML = `<div class="fb info">Đáp án mẫu: <span class="jp" style="font-size:17px"><b>${esc(q.a)}</b></span> ${spk(q.a)}<div class="small">${esc(q.av)}</div>
+      <div class="small mt">Ý chính cần có: ${q.kw.map(g => `<span class="pill ${kwHit(ans, g) ? 'ok' : 'warn'}" style="margin:2px">${kwHit(ans, g) ? '✓' : '✗'} <span class="jp">${esc(g[0])}</span></span>`).join('')} · Câu chứa đáp án được <mark class="ans">tô xanh</mark> trong bài.</div>
+      <div class="row mt">${[[0.5, '✓ Đúng (0.5đ)'], [0.25, '½ (0.25đ)'], [0, '✗ Sai (0đ)']].map(([v, t]) => `<button class="btn sm ${sc[i] === v ? 'dark' : ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    $$('[data-v]', d).forEach(b => b.onclick = () => { sc[i] = +b.dataset.v; drawFb(i); showRes(); });
+  };
+  $('[data-sub]', el).onclick = () => {
+    if (done) return;
+    if ($$('textarea', box).some(t => !t.value.trim()) && !confirm('Còn câu chưa trả lời. Vẫn nộp?')) return;
+    done = true; marks = R.qs.map(q => q.h); drawText();
+    R.qs.forEach((q, i) => { const ta = $(`.eq[data-i="${i}"] textarea`, el); ta.disabled = true; const a = ta.value; const f = a.trim() ? q.kw.filter(g => kwHit(a, g)).length / q.kw.length : 0; sc[i] = f >= 1 ? 0.5 : f >= 0.5 ? 0.25 : 0; drawFb(i); });
+    $('[data-foot]', el).innerHTML = '<button class="btn" data-again>Làm lại bài này</button>';
+    $('[data-again]', el).onclick = () => readBlock(el, R, { onDone, back, next });
+    showRes();
+  };
+  if (back) $('[data-bk]', el).onclick = back;
+  if (next) $('[data-nx]', el).onclick = next;
+}
+function skRead(el) {
+  const mb = modeTabs(el, [['list', `📖 Bài đọc (${RD.length} bài)`], ['test', '🏁 Kiểm tra']], 'list');
+  const back = () => viewSkills();
+  if (SS.mode === 'test') return testCard(mb, 'read', '1 bài đọc ngẫu nhiên, 2 câu hỏi tự luận (2 × 0.5đ = 1đ) — giống phần đọc hiểu yomimono (SE) trong đề thi. Bạn tự chấm lại theo đáp án mẫu nếu cần.', () => {
+    const R = RD[Math.random() * RD.length | 0]; window.scrollTo(0, 0);
+    readBlock(mb, R, { onDone: pct => { record('skills', 'read', pct); record('read', R.id, pct); }, back });
+  });
+  const units = [...new Set(RD.map(r => r.u))];
+  if (!units.includes(SS.unit)) SS.unit = 'all';
+  unitTabs(mb, units);
+  const list = RD.filter(r => SS.unit === 'all' || r.u === SS.unit);
+  const grid = document.createElement('div'); mb.appendChild(grid);
+  const open = k => { window.scrollTo(0, 0); const R = list[k]; readBlock(grid, R, { onDone: pct => record('read', R.id, pct), back: () => viewSkills(), next: k + 1 < list.length ? () => open(k + 1) : null }); };
+  grid.innerHTML = `<p class="small">Bài đọc viết theo từ vựng SE (đủ ${SE.length}/${SE.length} từ), mỗi bài 2 câu hỏi tự luận × 0.5đ. Đọc bài, trả lời bằng tiếng Nhật rồi bấm <b>Nộp bài</b> để xem đáp án mẫu.</p>
+    <div class="grid g3">${list.map((R, k) => { const b = (P.read || {})[R.id]; return `<div class="card" style="padding:14px"><div class="small">${uLabel(R.u)} · ${R.id}</div><h3 class="jp" style="margin:4px 0 8px">${esc(rdPlain(R.title))}</h3><div class="small jp" style="min-height:40px">${esc(rdPlain(R.p[0]).slice(0, 40))}…</div><div class="row mt">${b != null ? pill(b, b >= 70) : '<span class="small">Chưa làm</span>'}<span class="spacer"></span><button class="btn ${b != null ? '' : 'pri'} sm" data-rk="${k}">Đọc bài</button></div></div>`; }).join('')}</div>`;
+  $$('[data-rk]', grid).forEach(b => b.onclick = () => open(+b.dataset.rk));
+}
+
+/* ---- Nghe Đúng / Sai ---- */
+function tfBlock(L, container, onScore) {
+  const items = (window.LTF || {})[L.id] || [];
+  container.innerHTML = `${audioBar(L)}<div class="lqs"></div><div class="row mt"><button class="btn pri" data-sub>Nộp bài</button><button class="btn" data-scr>📜 Xem lời thoại</button></div><div class="scrw"></div>`;
+  bindAudio(container);
+  const ctls = items.map((it, k) => { const d = document.createElement('div'); d.className = 'eq'; $('.lqs', container).appendChild(d); return renderQ({ kind: 'mcq', prompt: `<span class="jp">${esc(it[0])}</span>`, opts: ['⭕ 正しい – Đúng', '❌ 正しくない – Sai'], ans: it[1] ? 0 : 1 }, d, { exam: true, num: k + 1, noTag: true }); });
+  $('[data-sub]', container).onclick = () => {
+    if (ctls.some(c => !c.answered()) && !confirm('Còn câu chưa chọn. Vẫn nộp?')) return;
+    let c = 0;
+    ctls.forEach((ct, k) => { const ok = ct.grade(); if (ok) c++; ct.reveal(); ct.done = true; const d = $$('.lqs > .eq', container)[k], it = items[k]; d.classList.add(ok ? 'res-ok' : 'res-bad');
+      $('.fbw', d).innerHTML = `<div class="fb info small"><b>${it[1] ? '⭕ Đúng' : '❌ Sai'}</b> — ${esc(it[2])}<div class="mt">Trong bài: <span class="jp">${esc(plainLine(L.script[it[3]]))}</span><br>${esc(L.vi[it[3]] || '')}</div></div>`; });
+    const pct = Math.round(c / items.length * 100); record('ltf', L.id, pct);
+    $('[data-sub]', container).outerHTML = `<span class="pill ${pct >= 75 ? 'ok' : 'warn'}">${c}/${items.length} đúng (${pct}%)</span><button class="btn" data-again>Làm lại</button>`;
+    $('[data-again]', container).onclick = () => tfBlock(L, container, onScore);
+    $('.scrw', container).innerHTML = scriptOf(L);
+    onScore && onScore(pct);
+  };
+  $('[data-scr]', container).onclick = () => { const w = $('.scrw', container); w.innerHTML = w.innerHTML ? '' : scriptOf(L); };
 }
 
 /* ---- Sentences ---- */

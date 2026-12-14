@@ -179,3 +179,7 @@ input.cz.bad{border-color:var(--bad);background:var(--bad-soft);color:#8a2318;te
 .why{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--line);color:var(--ink);font-size:14px}
 .why-h{font-weight:700;margin-bottom:4px}
 .why ul{margin:0;padding-left:18px}.why li{margin:4px 0;line-height:1.5}
+.se-w{background:#fff3c4;border-bottom:1px dashed var(--accent);border-radius:3px;padding:0 1px;cursor:pointer}
+.yomi p{font-size:18px;line-height:2;margin:0 0 12px}.yomi .v{display:block;font-family:inherit;font-size:14px;line-height:1.5;color:var(--muted)}
+mark.ans{background:#c9f2d3;color:inherit;border-radius:3px}
+.yomi .v[hidden]{display:none}
