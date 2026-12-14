@@ -235,6 +235,124 @@ window.READING = [
    { q:'筆者は、毎朝何をしていますか。', a:'ベトナムのチームとオンラインで打ち合わせをして、その日の作業を確認しています。', av:'Họp online với nhóm Việt Nam và xác nhận công việc trong ngày.', h:'毎朝ベトナムのチームとオンラインで打ち合わせをして、その日の作業を確認しています', kw:[['打ち合わせ','うちあわせ','会議','ミーティング'],['確認','かくにん']] }]},
 ];
 
+// 🪤 Bài có bẫy: trộn từ SE + từ vựng Unit ({mặt chữ|@kana} = từ vựng Unit). q.trap = giải thích chỗ dễ bị lừa.
+window.READING.push(
+{ id:'R17', u:'18', trap:1, title:'【{学会|@がっかい}への出張】',
+  p:[
+   '私は来月、オーストラリアの{学会|@がっかい}に{出席します|@しゅっせきします}。最初は5日に{出発する|@しゅっぱつ}予定でしたが、飛行機のチケットがなかったので、7日に変わりました。',
+   '先週の{打ち合わせ}で、{同僚|@どうりょう}の山田さんに「{荷物|@にもつ}が多いので、{空港|@くうこう}まで{運んで|@はこびます}もらえませんか」と{頼みました|頼む}。でも、山田さんはその日、{出張中}です。それで、山田さんではなく、後輩の木村さんが手伝ってくれることになりました。',
+   '{学会|@がっかい}で発表するのは初めてなので、今からとても{緊張して|緊張する}います。'],
+  v:[
+   'Tháng sau tôi sẽ dự hội thảo học thuật ở Úc. Ban đầu định xuất phát ngày 5 nhưng vì không có vé máy bay nên đã đổi sang ngày 7.',
+   'Trong buổi họp tuần trước, tôi đã nhờ đồng nghiệp Yamada: "Hành lý nhiều, anh khiêng giúp tôi ra sân bay được không?". Nhưng hôm đó anh Yamada đang đi công tác. Vì vậy không phải anh Yamada mà là cậu đàn em Kimura sẽ giúp tôi.',
+   'Lần đầu thuyết trình ở hội thảo nên từ giờ tôi đã rất căng thẳng.'],
+  qs:[
+   { q:'筆者は何日に出発しますか。', a:'7日に出発します。', av:'Xuất phát ngày 7.', h:'7日に変わりました', kw:[['7日','７日','七日','なのか']], trap:'Bài có nhắc “5日” nhưng đó chỉ là dự định ban đầu — sau đó đã đổi (変わりました) sang ngày 7.' },
+   { q:'空港まで荷物を運んでくれるのは、だれですか。', a:'後輩の木村さんです。', av:'Cậu đàn em Kimura.', h:'後輩の木村さんが手伝ってくれることになりました', kw:[['木村','きむら']], trap:'Người được NHỜ là 山田さん, nhưng anh ấy 出張中 nên người thật sự giúp là 木村さん (山田さんではなく…).' }]},
+
+{ id:'R18', u:'19', trap:1, title:'【{高知県}へ行く？行かない？】',
+  p:[
+   '武田さんのチームは、{高知県}のお客さんのシステムを作りました。お客さんは「{画面}が見にくい」と言っていました。',
+   '最初、武田さんは来月お客さんの会社へ{出張|@しゅっちょう}するつもりでした。でも、昨日のリモート会議で{画面}を共有してもらったら、{問題}がすぐにわかりました。文字が小さすぎたのです。それで、{出張|@しゅっちょう}はしないことになりました。',
+   '武田さんは「{四万十川}を見たかったし、{藁}で焼いた{カツオ}も食べたかったのに、残念です」と言っています。',
+   '新しい{画面}ができたら、電話ではなくメールでお客さんに{連絡します|連絡する}。'],
+  v:[
+   'Nhóm anh Takeda đã làm hệ thống cho khách hàng ở Kochi. Khách nói "màn hình khó nhìn".',
+   'Ban đầu anh Takeda định tháng sau đi công tác đến công ty khách. Nhưng trong buổi họp online hôm qua, nhờ khách chia sẻ màn hình nên đã hiểu ngay vấn đề. Chữ quá nhỏ. Vì vậy đã quyết định không đi công tác nữa.',
+   'Anh Takeda nói: "Tôi muốn ngắm sông Shimanto, muốn ăn cá ngừ vằn nướng rơm vậy mà… tiếc quá".',
+   'Khi màn hình mới làm xong, anh sẽ liên lạc với khách bằng email chứ không phải điện thoại.'],
+  qs:[
+   { q:'武田さんは来月、高知県へ行きますか。どうしてですか。', a:'いいえ、行きません。リモート会議で画面を共有してもらって、問題がすぐにわかったからです。', av:'Không đi. Vì nhờ khách chia sẻ màn hình trong họp online nên đã hiểu ngay vấn đề.', h:'出張はしないことになりました', kw:[['行きません','いきません','行かない','いかない','しない','しません'],['画面','がめん','共有','きょうゆう','わかった']], trap:'“つもりでした” = ĐÃ TỪNG định đi; câu sau “出張はしないことになりました” → không đi. Chi tiết sông Shimanto, cá katsuo là để đánh lừa (…のに、残念です = tiếc vì không được đi).' },
+   { q:'お客さんのシステムの問題は、何でしたか。', a:'文字が小さすぎたことです。', av:'Chữ quá nhỏ.', h:'文字が小さすぎたのです', kw:[['文字','もじ'],['小さ','ちいさ']], trap:'“画面が見にくい” chỉ là lời khách than (hiện tượng); vấn đề thật sự là chữ quá nhỏ.' }]},
+
+{ id:'R19', u:'20', trap:1, title:'【しかられた本当の{理由}】',
+  p:[
+   '新人の林さんは、先輩に英語の{論文|@ろんぶん}の{チェック|@チェック（えいごの）}を{頼まれました|頼む}。{締切}は水曜日でしたが、林さんは木曜日に出しました。林さんは「遅れたから、{しかられる|@しかります}だろう」と思っていました。',
+   'でも、先輩がしかった{理由}は、遅れたことではありませんでした。林さんが{論文|@ろんぶん}の一部をチェックしないで、{そのまま}出したからです。林さんは時間がなくて、最後の3ページを読みませんでした。',
+   '先輩は「遅れることより、仕事を最後までしないことのほうが{問題}です。{遅れそうなとき}は、早く{報告して|報告する}ください」と言いました。林さんは先輩に{感謝して|感謝する}、{次|@つぎ}から気をつけようと思いました。'],
+  v:[
+   'Nhân viên mới Hayashi được đàn anh nhờ kiểm tra một bài luận tiếng Anh. Hạn chót là thứ Tư nhưng Hayashi nộp vào thứ Năm. Hayashi nghĩ: "Nộp muộn nên chắc sẽ bị mắng".',
+   'Nhưng lý do đàn anh mắng không phải là việc nộp muộn. Mà vì Hayashi không kiểm tra một phần bài luận, cứ để nguyên mà nộp. Vì không có thời gian, Hayashi đã không đọc 3 trang cuối.',
+   'Đàn anh nói: "So với việc trễ, không làm việc đến cùng mới là vấn đề. Khi có vẻ sắp trễ thì báo cáo sớm". Hayashi biết ơn đàn anh và nghĩ từ lần sau sẽ cẩn thận.'],
+  qs:[
+   { q:'先輩が林さんをしかった理由は何ですか。', a:'林さんが論文の一部をチェックしないで、そのまま出したからです。', av:'Vì Hayashi không kiểm tra một phần bài luận mà cứ thế nộp.', h:'林さんが論文の一部をチェックしないで、そのまま出したからです', kw:[['チェックしな','チェックせず','読まな','よまな','読みません','そのまま']], trap:'Bẫy: Hayashi NGHĨ bị mắng vì nộp muộn, nhưng bài nói rõ “遅れたことではありませんでした”. Lý do thật: không kiểm tra hết.' },
+   { q:'林さんは論文をいつ出しましたか。', a:'木曜日に出しました。', av:'Nộp vào thứ Năm.', h:'林さんは木曜日に出しました', kw:[['木曜','もくよう']], trap:'水曜日 là 締切 (hạn chót), không phải ngày nộp.' }]},
+
+{ id:'R20', u:'21', trap:1, title:'【一番{緊張した|緊張する}人】',
+  p:[
+   '{ある日}、私は先輩の佐藤さんと一緒に、{観光業}のお客さんの会社を{訪問しました|訪問する}。お客さんの{対応|対応する}は初めてだったので、私はとても{緊張しました|緊張する}。',
+   'でも、{実際}に一番{緊張して|緊張する}いたのは、私ではなく佐藤さんでした。佐藤さんは{営業}部から{異動して|部署異動する}きたばかりで、システムの話はあまり得意ではなかったのです。',
+   '会議では、お客さんの質問に私が答えました。私が答えられないところは、お客さんの会社のIT{担当|担当する}の方が{丁寧に説明して|丁寧に説明する}くれました。',
+   '帰りに佐藤さんは「{こうやって}、みんなに{育てられる|育てる}んですね」と笑っていました。'],
+  v:[
+   'Một ngày nọ, tôi cùng đàn anh Sato đến thăm công ty khách hàng ngành du lịch. Lần đầu tiếp khách nên tôi rất căng thẳng.',
+   'Nhưng thực tế người căng thẳng nhất không phải tôi mà là anh Sato. Anh Sato vừa chuyển từ phòng kinh doanh sang nên không giỏi lắm chuyện hệ thống.',
+   'Trong cuộc họp, tôi trả lời câu hỏi của khách. Chỗ tôi không trả lời được thì người phụ trách IT bên công ty khách đã giải thích cẩn thận.',
+   'Trên đường về anh Sato cười nói: "Cứ thế này mà được mọi người đào tạo nhỉ".'],
+  qs:[
+   { q:'会議で一番緊張していたのは、だれですか。どうしてですか。', a:'佐藤さんです。営業部から異動してきたばかりで、システムの話はあまり得意ではなかったからです。', av:'Anh Sato. Vì vừa chuyển từ phòng kinh doanh sang, không giỏi chuyện hệ thống.', h:'一番緊張していたのは、私ではなく佐藤さんでした', kw:[['佐藤','さとう'],['異動','いどう','営業','えいぎょう','得意','とくい']], trap:'Đoạn 1 “私はとても緊張しました” dễ làm chọn “筆者”, nhưng đoạn 2: “一番…は、私ではなく佐藤さん”.' },
+   { q:'筆者が答えられなかった質問は、だれが説明してくれましたか。', a:'お客さんの会社のIT担当の方です。', av:'Người phụ trách IT bên công ty khách hàng.', h:'お客さんの会社のIT担当の方が丁寧に説明してくれました', kw:[['お客','おきゃく'],['担当','たんとう']], trap:'Không phải 佐藤さん (đàn anh đi cùng) — là người phụ trách IT của công ty KHÁCH.' }]},
+
+{ id:'R21', u:'22', trap:1, title:'【{日報}：ルーターは{壊れて|壊れる}いなかった】',
+  p:[
+   '今日の午後、お客さんの事務所で{ネットワーク}が使えなくなりました。ネットワークSEの森さんは{出張中}だったので、電話で{指示}をもらいながら、私が{作業しました|作業する}。',
+   '最初、私はルーターが{壊れた|壊れる}と思って、{交換|交換する}の準備をしました。でも、森さんに言われて{コマンド}を{入力して|入力する}{調べる}と、ルーターは{壊れて|壊れる}いませんでした。{実際}は、だれかが{ケーブル}を{繋ぐ}ところを{間違えて|間違える}いたのです。',
+   '{ケーブル}を正しいところに{繋いだ|繋ぐ}ら、すぐに{直りました|直る}。{機械}は何も{交換しません|交換する}でした。最後に、ほかのパソコンも使えるか{確認しました|確認する}。'],
+  v:[
+   'Chiều nay, mạng ở văn phòng khách hàng không dùng được. Anh Mori (SE mạng) đang đi công tác nên tôi vừa nhận chỉ thị qua điện thoại vừa thao tác.',
+   'Ban đầu tôi nghĩ router bị hỏng nên đã chuẩn bị thay. Nhưng khi nhập lệnh kiểm tra theo lời anh Mori thì router không hỏng. Thực tế là ai đó đã cắm nhầm chỗ cáp.',
+   'Cắm cáp vào đúng chỗ thì sửa xong ngay. Không thay máy nào cả. Cuối cùng, tôi xác nhận các máy tính khác cũng dùng được.'],
+  qs:[
+   { q:'ネットワークが使えなくなった本当の理由は何ですか。', a:'だれかがケーブルを繋ぐところを間違えていたからです。', av:'Vì ai đó đã cắm nhầm chỗ cáp.', h:'だれかがケーブルを繋ぐところを間違えていたのです', kw:[['ケーブル','けーぶる'],['間違','まちが']], trap:'“ルーターが壊れたと思って” chỉ là suy đoán ban đầu của 筆者 — kiểm tra xong thì router không hỏng.' },
+   { q:'筆者は今日、何か機械を交換しましたか。', a:'いいえ、何も交換しませんでした。', av:'Không, không thay gì cả.', h:'機械は何も交換しませんでした', kw:[['しませんでした','交換しな','何も','なにも','いいえ']], trap:'Có “交換の準備をしました” (đã chuẩn bị thay) nhưng cuối cùng không thay gì.' }]},
+
+{ id:'R22', u:'23', trap:1, title:'【{年末|@ねんまつ}のトラブル】',
+  p:[
+   '{年末|@ねんまつ}、私は{家族旅行|@かぞくりょこう}で沖縄へ行く予定でした。でも、12月29日の{夕方}、{急に|@きゅうに}会社から電話がありました。{観光業}のお客さんのサーバーが{ハッキングされた|ハッキングされる}そうです。',
+   '私は旅行に行かないで、会社へ戻りました。家族は予定どおり、私を置いて沖縄へ行きました。',
+   '{復旧作業}は3日かかりました。サイトが{直った|直る}のは1月1日の朝でした。{お正月}の予約が始まる前に{直った|直る}ので、お客さんは「{損をしなかった|損をする}」と喜んでいました。',
+   '私は{運が悪い}と思いましたが、この{経験|@けいけん}で{セキュリティ|@セキュリティ}の大切さがよくわかりました。'],
+  v:[
+   'Cuối năm, tôi định đi du lịch gia đình ở Okinawa. Nhưng chiều tối 29/12, công ty đột nhiên gọi điện. Nghe nói máy chủ của khách hàng ngành du lịch bị hack.',
+   'Tôi không đi du lịch mà quay lại công ty. Gia đình tôi vẫn đi Okinawa theo dự định, bỏ tôi ở lại.',
+   'Việc khôi phục mất 3 ngày. Trang web hoạt động lại vào sáng 1/1. Vì sửa xong trước khi việc đặt chỗ dịp Tết bắt đầu nên khách vui vẻ nói "không bị thiệt hại".',
+   'Tôi nghĩ mình xui xẻo, nhưng nhờ trải nghiệm này tôi hiểu rõ tầm quan trọng của bảo mật.'],
+  qs:[
+   { q:'筆者の家族は、年末どうしましたか。', a:'予定どおり、沖縄へ旅行に行きました。', av:'Vẫn đi du lịch Okinawa theo dự định.', h:'家族は予定どおり、私を置いて沖縄へ行きました', kw:[['沖縄','おきなわ'],['行きました','いきました','行った','いった']], trap:'筆者 không đi, nhưng GIA ĐÌNH vẫn đi (予定どおり、私を置いて…).' },
+   { q:'お客さんの会社は損をしましたか。どうしてですか。', a:'いいえ、損をしませんでした。お正月の予約が始まる前にサイトが直ったからです。', av:'Không bị thiệt hại. Vì trang web được sửa xong trước khi đặt chỗ dịp Tết bắt đầu.', h:'お正月の予約が始まる前に直ったので', kw:[['しなかった','しませんでした','いいえ'],['前','まえ','直','なお']], trap:'Bài có hack, 運が悪い… dễ tưởng khách bị thiệt hại; thật ra khách “損をしなかった”.' }]},
+
+{ id:'R23', u:'24', trap:1, title:'【{社内報}{コラム}：二回のベトナム出張】',
+  p:[
+   '私は二回ベトナムへ出張しました。一回目はハノイで、病院に{医療}システムを{導入する}仕事でした。二回目はホーチミンで、{観光業}の会社の{ネットワーク}を作る仕事でした。',
+   '一回目の{通訳さん}は{ITにあまり詳しくなかった|ITにあまり詳しくない}ので、説明が大変でした。でも、二回目の{通訳さん}はIT会社で働いたことがある人で、とても助かりました。',
+   'ホーチミンは{大都市}で、バイクがとても多かったです。昼はとても暑くて、外を歩くのは{危なかった|危ない}です。{夕方}になると、たくさんの人が外に出てきました。',
+   'どちらの出張も、今はいい{思い出}です。'],
+  v:[
+   'Tôi đã đi công tác Việt Nam hai lần. Lần đầu ở Hà Nội, công việc đưa hệ thống y tế vào bệnh viện. Lần hai ở TP. Hồ Chí Minh, làm mạng cho một công ty du lịch.',
+   'Phiên dịch lần đầu không rành IT nên giải thích rất vất vả. Nhưng phiên dịch lần hai từng làm ở công ty IT nên đỡ được rất nhiều.',
+   'TP. Hồ Chí Minh là thành phố lớn, xe máy rất nhiều. Buổi trưa rất nóng, đi bộ ngoài đường nguy hiểm. Đến chiều tối thì rất nhiều người ra ngoài.',
+   'Cả hai chuyến công tác giờ đều là kỷ niệm đẹp.'],
+  qs:[
+   { q:'医療システムを導入したのは、どこですか。', a:'ハノイの病院です。', av:'Bệnh viện ở Hà Nội.', h:'一回目はハノイで、病院に医療システムを導入する仕事でした', kw:[['ハノイ']], trap:'Có 2 chuyến: y tế là chuyến 1 (Hà Nội); Hồ Chí Minh là làm mạng cho công ty du lịch.' },
+   { q:'二回目の通訳さんは、どうでしたか。どうしてですか。', a:'とても助かりました。IT会社で働いたことがある人だったからです。', av:'Đỡ được rất nhiều, vì người đó từng làm ở công ty IT.', h:'二回目の通訳さんはIT会社で働いたことがある人で、とても助かりました', kw:[['助か','たすか'],['IT','ＩＴ','アイティー']], trap:'“ITにあまり詳しくなかった” là phiên dịch LẦN 1, không phải lần 2.' }]},
+
+{ id:'R24', u:'Sup', trap:1, title:'【だれが{営業}部へ？】',
+  p:[
+   '武田さんの会社には{ローテーション制度}があります。今年、武田さんのチームでは、二人が{異動する|部署異動する}ことになりました。',
+   '武田さんは前から「{営業}部に行きたい」と言っていましたが、{営業}部に行くのは{同僚|@どうりょう}の田中さんでした。武田さんは、ベトナムの会社に{業務委託して|業務委託する}いる部署へ行きます。',
+   '{正直に言うと}、武田さんは最初少し{心配でした|@しんぱいな}。でも、武田さんはもともとベトナムに{興味|@きょうみ}がありました。新しい部署では、ベトナムの{知り合い}もたくさんできるし、自分の{キャリア}のためにもなると思って、今は楽しみにしています。',
+   '田中さんとは部署が{違う}ようになりますが、これからも{仲良く}したいと思っています。'],
+  v:[
+   'Công ty anh Takeda có chế độ luân chuyển. Năm nay, trong nhóm anh Takeda có hai người sẽ chuyển phòng.',
+   'Anh Takeda từ trước vẫn nói "muốn sang phòng kinh doanh", nhưng người sang phòng kinh doanh lại là đồng nghiệp Tanaka. Anh Takeda sẽ sang phòng đang thuê ngoài cho công ty Việt Nam.',
+   'Thành thật mà nói, lúc đầu anh Takeda hơi lo. Nhưng vốn dĩ anh có hứng thú với Việt Nam. Nghĩ rằng ở phòng mới sẽ quen nhiều người Việt, lại có ích cho sự nghiệp, nên giờ anh đang mong chờ.',
+   'Dù khác phòng với anh Tanaka nhưng anh vẫn muốn tiếp tục thân thiết.'],
+  qs:[
+   { q:'営業部に異動するのは、だれですか。', a:'同僚の田中さんです。', av:'Đồng nghiệp Tanaka.', h:'営業部に行くのは同僚の田中さんでした', kw:[['田中','たなか']], trap:'武田さん MUỐN đi phòng kinh doanh (行きたいと言っていましたが…), nhưng người đi là 田中さん.' },
+   { q:'武田さんは今、新しい部署のことをどう思っていますか。どうしてですか。', a:'楽しみにしています。ベトナムの知り合いがたくさんできるし、自分のキャリアのためにもなると思うからです。', av:'Đang mong chờ, vì sẽ quen nhiều người Việt và có ích cho sự nghiệp.', h:'今は楽しみにしています', kw:[['楽しみ','たのしみ'],['知り合い','しりあい','キャリア','きゃりあ']], trap:'“最初少し心配でした” là cảm xúc LÚC ĐẦU; câu hỏi hỏi “今” (bây giờ) → 楽しみにしています.' }]}
+);
+
+
 // Nghe Đúng/Sai: [câu JP, đúng?, nghĩa VN, dòng lời thoại làm căn cứ]
 window.LTF = {
  L1:[
