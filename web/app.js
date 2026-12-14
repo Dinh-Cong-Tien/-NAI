@@ -856,16 +856,15 @@ function rdHtml(s, marks = []) {
     return x.w ? `<span class="se-w${x.w.se ? '' : ' u-w'}" data-se="${esc(x.w.se ? x.w.kanji : '@' + x.w.kana)}" title="${esc(x.w.kana + ' · ' + x.w.vi)}">${h}</span>` : h;
   }).join('');
 }
-const jpNorm = s => (s || '').replace(/[\s　、。，．,.!！?？「」『』（）()・〜~]/g, '');
-const kwHit = (ans, g) => g.some(k => jpNorm(ans).includes(jpNorm(k)));
 function readBlock(el, R, { onDone, back, next } = {}) {
   let marks = [], done = false;
-  const sc = R.qs.map(() => null);
+  const MC = (window.READ_MC || {})[R.id] || [];
+  const qs = R.qs.map((q, i) => { const d = MC[i] || [], wm = Object.fromEntries(d); const m = mcq(q.a, d.map(x => x[0])); return { kind: 'mcq', prompt: `<span class="qn">問${i + 1}.</span><span class="jp">${esc(q.q)}</span>`, ...m, optClass: 'jp', why: o => wm[o] ? esc(wm[o]) : '' }; });
   el.innerHTML = `<div class="card"><div class="row"><span class="pill">${uLabel(R.u)}</span><span class="spacer"></span><button class="btn sm" data-sayall>🔊 Nghe cả bài</button><label class="small"><input type="checkbox" data-tr> Hiện bản dịch</label></div>
     <h2 class="jp" style="margin:10px 0">${rdHtml(R.title)}</h2><div class="yomi jp"></div>
     <p class="small">💡 Chữ <span class="se-w">tô vàng</span> = từ vựng SE, <span class="se-w u-w">tô xanh</span> = từ vựng Unit — bấm vào để xem cách đọc và nghĩa.${R.trap ? ' <b>🪤 Bài này có bẫy — đọc kỹ từng chi tiết!</b>' : ''}</p></div>
-    <div class="card mt"><h3>問題 <span class="small">(mỗi câu 0.5đ · tổng 1đ · trả lời tự luận bằng tiếng Nhật)</span></h3><div class="rqs"></div>
-    <div class="row mt" data-foot><button class="btn pri" data-sub>Nộp bài</button><span class="kbd">Trả lời thành câu, ví dụ: 〜からです。/〜と言いました。</span></div><div class="rres"></div></div>
+    <div class="card mt"><h3>問題 <span class="small">(mỗi câu 0.5đ · tổng ${R.qs.length * 0.5}đ · chọn 1 đáp án đúng)</span></h3><div class="rqs"></div>
+    <div class="row mt" data-foot><button class="btn pri" data-sub>Nộp bài</button></div><div class="rres"></div></div>
     <div class="row mt">${back ? '<button class="btn" data-bk>← Danh sách bài</button>' : ''}${next ? '<button class="btn" data-nx>Bài tiếp →</button>' : ''}</div>`;
   const drawText = () => { $('.yomi', el).innerHTML = R.p.map((p, k) => `<p>${rdHtml(p, marks)}<span class="v"${$('[data-tr]', el).checked ? '' : ' hidden'}>${esc(R.v[k] || '')}</span></p>`).join(''); };
   drawText();
@@ -873,29 +872,22 @@ function readBlock(el, R, { onDone, back, next } = {}) {
   $('[data-sayall]', el).onclick = () => speak(R.p.map(rdPlain).join(''), 0.85);
   el.addEventListener('click', e => { const s = e.target.closest('.se-w[data-se]'); if (s) { const k = s.dataset.se, w = k[0] === '@' ? WMAP[k.slice(1)] : SEMAP[k]; if (w) toast(`${w.se ? 'SE' : 'Unit ' + w.u}: ${w.kanji && w.kanji !== w.kana ? w.kanji + '（' + w.kana + '）' : w.kana} — ${w.vi}`); } });
   const box = $('.rqs', el);
-  box.innerHTML = R.qs.map((q, i) => `<div class="eq" data-i="${i}"><div class="qprompt"><span class="qn">問${i + 1}.</span><span class="jp">${esc(q.q)}</span></div><textarea class="inp jp" rows="2" style="width:100%;font-size:17px" placeholder="Viết câu trả lời bằng tiếng Nhật…"></textarea><div class="fbw"></div></div>`).join('');
-  const total = () => sc.reduce((a, b) => a + (b || 0), 0);
-  const showRes = () => {
-    const t = total(), pct = Math.round(t / (R.qs.length * 0.5) * 100);
-    $('.rres', el).innerHTML = `<div class="fb ${pct >= 70 ? 'ok' : 'bad'} mt"><b>Điểm: ${t} / ${R.qs.length * 0.5}đ</b> (${pct}%) — có thể chấm lại từng câu nếu bạn viết đúng ý nhưng khác chữ.</div>`;
-    onDone && onDone(pct);
-  };
-  const drawFb = i => {
-    const q = R.qs[i], d = $(`.eq[data-i="${i}"]`, el), ans = $('textarea', d).value;
-    d.classList.remove('res-ok', 'res-bad'); d.classList.add(sc[i] >= 0.5 ? 'res-ok' : 'res-bad');
-    $('.fbw', d).innerHTML = `<div class="fb info">Đáp án mẫu: <span class="jp" style="font-size:17px"><b>${esc(q.a)}</b></span> ${spk(q.a)}<div class="small">${esc(q.av)}</div>${q.trap ? `<div class="trap mt">🪤 <b>Bẫy:</b> ${esc(q.trap)}</div>` : ''}
-      <div class="small mt">Ý chính cần có: ${q.kw.map(g => `<span class="pill ${kwHit(ans, g) ? 'ok' : 'warn'}" style="margin:2px">${kwHit(ans, g) ? '✓' : '✗'} <span class="jp">${esc(g[0])}</span></span>`).join('')} · Câu chứa đáp án được <mark class="ans">tô xanh</mark> trong bài.</div>
-      <div class="row mt">${[[0.5, '✓ Đúng (0.5đ)'], [0.25, '½ (0.25đ)'], [0, '✗ Sai (0đ)']].map(([v, t]) => `<button class="btn sm ${sc[i] === v ? 'dark' : ''}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
-    $$('[data-v]', d).forEach(b => b.onclick = () => { sc[i] = +b.dataset.v; drawFb(i); showRes(); });
-  };
+  const ctls = qs.map(q => { const d = document.createElement('div'); d.className = 'eq'; box.appendChild(d); return renderQ(q, d, { exam: true, noTag: true }); });
   $('[data-sub]', el).onclick = () => {
     if (done) return;
-    if ($$('textarea', box).some(t => !t.value.trim()) && !confirm('Còn câu chưa trả lời. Vẫn nộp?')) return;
+    if (ctls.some(c => !c.answered()) && !confirm('Còn câu chưa chọn. Vẫn nộp?')) return;
     done = true; marks = R.qs.map(q => q.h); drawText();
-    R.qs.forEach((q, i) => { const ta = $(`.eq[data-i="${i}"] textarea`, el); ta.disabled = true; const a = ta.value; const f = a.trim() ? q.kw.filter(g => kwHit(a, g)).length / q.kw.length : 0; sc[i] = f >= 1 ? 0.5 : f >= 0.5 ? 0.25 : 0; drawFb(i); });
+    let t = 0;
+    ctls.forEach((ct, i) => {
+      const ok = ct.grade(), q = R.qs[i], d = $$('.rqs > .eq', el)[i]; if (ok) t += 0.5;
+      ct.reveal(); ct.done = true; d.classList.add(ok ? 'res-ok' : 'res-bad');
+      $('.fbw', d).innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}">${ok ? '✓ Chính xác! (+0.5đ)' : '✗ Chưa đúng.'} Đáp án: <span class="jp"><b>${esc(q.a)}</b></span> ${spk(q.a)}<div class="small">${esc(q.av)}</div>${q.trap ? `<div class="trap mt">🪤 <b>Bẫy:</b> ${esc(q.trap)}</div>` : ''}<div class="small mt">Câu chứa đáp án được <mark class="ans">tô xanh</mark> trong bài.</div>${whyHtml(qs[i])}</div>`;
+    });
+    const pct = Math.round(t / (R.qs.length * 0.5) * 100);
+    $('.rres', el).innerHTML = `<div class="fb ${pct >= 70 ? 'ok' : 'bad'} mt"><b>Điểm: ${t} / ${R.qs.length * 0.5}đ</b> (${pct}%)</div>`;
     $('[data-foot]', el).innerHTML = '<button class="btn" data-again>Làm lại bài này</button>';
     $('[data-again]', el).onclick = () => readBlock(el, R, { onDone, back, next });
-    showRes();
+    onDone && onDone(pct);
   };
   if (back) $('[data-bk]', el).onclick = back;
   if (next) $('[data-nx]', el).onclick = next;
@@ -903,7 +895,7 @@ function readBlock(el, R, { onDone, back, next } = {}) {
 function skRead(el) {
   const mb = modeTabs(el, [['list', `📖 Tất cả bài (${RD.length})`], ['trap', `🪤 Bài có bẫy (${RD.filter(r => r.trap).length})`], ['test', '🏁 Kiểm tra']], 'list');
   const back = () => viewSkills();
-  if (SS.mode === 'test') return testCard(mb, 'read', '1 bài đọc ngẫu nhiên, 2 câu hỏi tự luận (2 × 0.5đ = 1đ) — giống phần đọc hiểu yomimono (SE) trong đề thi. Bạn tự chấm lại theo đáp án mẫu nếu cần.', () => {
+  if (SS.mode === 'test') return testCard(mb, 'read', '1 bài đọc ngẫu nhiên, 2 câu hỏi trắc nghiệm (2 × 0.5đ = 1đ).', () => {
     const R = RD[Math.random() * RD.length | 0]; window.scrollTo(0, 0);
     readBlock(mb, R, { onDone: pct => { record('skills', 'read', pct); record('read', R.id, pct); }, back });
   });
@@ -913,7 +905,7 @@ function skRead(el) {
   const list = RD.filter(r => (SS.unit === 'all' || r.u === SS.unit) && (SS.mode !== 'trap' || r.trap));
   const grid = document.createElement('div'); mb.appendChild(grid);
   const open = k => { window.scrollTo(0, 0); const R = list[k]; readBlock(grid, R, { onDone: pct => record('read', R.id, pct), back: () => viewSkills(), next: k + 1 < list.length ? () => open(k + 1) : null }); };
-  grid.innerHTML = `<p class="small">Bài đọc viết theo từ vựng SE (bài 🪤 trộn thêm từ vựng Unit và cài chi tiết dễ đánh lừa; đủ ${SE.length}/${SE.length} từ), mỗi bài 2 câu hỏi tự luận × 0.5đ. Đọc bài, trả lời bằng tiếng Nhật rồi bấm <b>Nộp bài</b> để xem đáp án mẫu.</p>
+  grid.innerHTML = `<p class="small">Bài đọc viết theo từ vựng SE (bài 🪤 trộn thêm từ vựng Unit và cài chi tiết dễ đánh lừa; đủ ${SE.length}/${SE.length} từ), mỗi bài 2 câu trắc nghiệm × 0.5đ. Đọc bài, chọn đáp án rồi bấm <b>Nộp bài</b> để xem đáp án và giải thích vì sao các đáp án khác sai.</p>
     <div class="grid g3">${list.map((R, k) => { const b = (P.read || {})[R.id]; return `<div class="card" style="padding:14px"><div class="small">${uLabel(R.u)} · ${R.id}${R.trap ? ' · <b style="color:var(--accent)">🪤 Có bẫy</b>' : ''}</div><h3 class="jp" style="margin:4px 0 8px">${esc(rdPlain(R.title))}</h3><div class="small jp" style="min-height:40px">${esc(rdPlain(R.p[0]).slice(0, 40))}…</div><div class="row mt">${b != null ? pill(b, b >= 70) : '<span class="small">Chưa làm</span>'}<span class="spacer"></span><button class="btn ${b != null ? '' : 'pri'} sm" data-rk="${k}">Đọc bài</button></div></div>`; }).join('')}</div>`;
   $$('[data-rk]', grid).forEach(b => b.onclick = () => open(+b.dataset.rk));
 }
