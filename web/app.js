@@ -226,7 +226,7 @@ function qKPick(k, pool) {
 }
 function qKDraw(k) { return { kind: 'draw', tag: 'Viết tay chữ Hán', prompt: `<span class="jp">${esc(k.r)}</span> <span class="small">(${esc(k.vi)})</span>`, target: k.k, show: `${k.k}（${k.r}）`, review: `${k.r} = ${k.k}` }; }
 /* ---- Cách dùng từ & Điền kanji (dữ liệu usage.js / ksim.js) ---- */
-const USE = (window.USAGE || []).map((r, i) => { const m = r[1].match(/\{([^}|]+)(?:\|([^}]+))?\}/); return { id: i, w: W[r[0]], surface: m[1], reading: m[2] || m[1], before: r[1].slice(0, m.index), after: r[1].slice(m.index + m[0].length), d: r.slice(2, 5), vi: r[5] }; });
+const USE = [...(window.USAGE || []).map(r => [W, r]), ...(window.SE_USAGE || []).map(r => [SE, r])].map(([L, r], i) => { const m = r[1].match(/\{([^}|]+)(?:\|([^}]+))?\}/); return { id: i, w: L[r[0]], surface: m[1], reading: m[2] || m[1], before: r[1].slice(0, m.index), after: r[1].slice(m.index + m[0].length), d: r.slice(2, 5), vi: r[5] }; });
 const KFILL = USE.filter(x => hasKanji(x.surface));
 const useExplain = x => { const plain = x.before + x.surface + x.after; return `<span class="jp">${esc(plain)}</span> ${spk(plain)}<div class="mt small">${esc(x.vi)}</div><div class="mt small"><span class="jp">${esc(full(x.w))}</span>: ${esc(x.w.vi)}</div>${hvLine(x.surface)}`; };
 function qUsage(x) {
@@ -517,7 +517,8 @@ function viewVocab() {
   if (VS.mode === 'flash') return flashcards(el, words);
   const types = VS.mode === 'type' ? ['type'] : ['jp2vi', 'vi2jp', 'read'];
   const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả (Unit + SE)' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
-  if (VS.mode === 'mcq') return startCard(el, { title: `✅ Trắc nghiệm dạng đề – ${ul} (${words.length} từ)`, desc: 'Cho cả câu, chọn cách đọc (A–D) của từ gạch chân; từ không có kanji thì chọn từ điền vào chỗ trống. Câu sai được lưu vào "Từ sai".', list: words, n: 20, make: w => qCtx(w, words), run: 'Trắc nghiệm', back, key: vk });
+  if (VS.mode === 'mcq') { const ids = new Set(words.map(w => w.id)), list = [...words.map(w => ({ w })), ...USE.filter(x => ids.has(x.w.id)).map(x => ({ x }))];
+    return startCard(el, { title: `✅ Trắc nghiệm dạng đề – ${ul} (${words.length} từ · ${list.length} câu)`, desc: 'Mỗi từ có nhiều câu: chọn cách đọc (A–D) của từ gạch chân, và chọn từ thích hợp điền vào chỗ trống. Câu sai được lưu vào "Từ sai".', list, n: 20, make: it => it.x ? qUsage(it.x) : qCtx(it.w, words), run: 'Trắc nghiệm', back, key: vk }); }
   if (VS.mode === 'mean') return startCard(el, { title: `🔤 Trắc nghiệm nghĩa – ${ul} (${words.length} từ)`, desc: 'Luyện nghĩa: Nhật → Việt và Việt → Nhật.', list: words, n: 20, make: w => qVocab(w, Math.random() < .5 ? 'jp2vi' : 'vi2jp', words), run: 'Trắc nghiệm nghĩa', back, key: vk });
   if (VS.mode === 'use') {
     const ids = new Set(words.map(w => w.id)), list = USE.filter(x => ids.has(x.w.id));
