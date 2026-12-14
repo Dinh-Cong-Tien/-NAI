@@ -491,12 +491,13 @@ const SKILLS = [
   { key: 'jp2vi', name: '🗾 Dịch Nhật → Việt', pass: 70 },
   { key: 'vi2jp', name: '📝 Dịch Việt → Nhật', pass: 70 },
   { key: 'kanji', name: '✍️ Kanji', pass: 70 },
+  { key: 'particle', name: '🧷 Trợ từ', pass: 70, opt: true },
 ];
 function listenPct() { return Math.round(LISTENING.reduce((a, l) => a + (P.listen[l.id] || 0), 0) / LISTENING.length); }
 function vocabStatus() { return [...VUNITS, 'SE'].map(k => ({ k, label: uLabel(k), best: P.vocab[k] || 0, ok: (P.vocab[k] || 0) >= 80 })); }
 function skillStatus() { return SKILLS.map(s => { const best = s.key === 'listen' ? listenPct() : (P.skills[s.key] || 0); return { ...s, best, ok: s.key === 'listen' ? LISTENING.every(l => (P.listen[l.id] || 0) >= 75) : best >= s.pass }; }); }
 const step1Done = () => vocabStatus().every(x => x.ok);
-const step2Done = () => skillStatus().every(x => x.ok);
+const step2Done = () => skillStatus().every(x => x.ok || x.opt);
 const unlocked = () => P.unlock || (step1Done() && step2Done());
 function updateLock() { const li = $('#lockIcon'); if (li) li.textContent = unlocked() ? '' : '🔒'; }
 const pill = (best, ok) => `<span class="pill ${ok ? 'ok' : best ? 'warn' : ''}">${ok ? '✓ ' : ''}${best ? best + '%' : 'chưa làm'}</span>`;
@@ -520,7 +521,7 @@ document.addEventListener('click', e => {
 
 /* ================= HOME ================= */
 function viewHome() {
-  const vs = vocabStatus(), ss = skillStatus();
+  const vs = vocabStatus(), ss = skillStatus().filter(x => !x.opt);
   const vDone = vs.filter(x => x.ok).length, sDone = ss.filter(x => x.ok).length;
   const ex = P.exams; const bestEx = ex.length ? Math.max(...ex.map(e => e.total)) : null;
   app.innerHTML = `
@@ -639,7 +640,7 @@ function viewSkills() {
     <div class="tabs big">${st.map(s => `<button class="tab ${SS.tab === s.key ? 'on' : ''}" data-t="${s.key}">${s.name}${s.ok ? ' ✓' : ''}</button>`).join('')}</div><div id="sbody"></div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { SS.tab = b.dataset.t; SS.mode = null; SS.unit = 'all'; viewSkills(); });
   const el = $('#sbody');
-  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji })[SS.tab](el);
+  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji, particle: skParticle })[SS.tab](el);
 }
 function modeTabs(el, modes, def) {
   if (!SS.mode || !modes.some(m => m[0] === SS.mode)) SS.mode = def;
@@ -808,6 +809,27 @@ function skGrammar(el) {
   }
   if (SS.mode === 'pat') return startCard(mb, { title: `🔗 Mẫu ngữ pháp → ý nghĩa (${GRAMMAR.length} mẫu)`, desc: 'Nhìn mẫu, chọn ý nghĩa đúng.', list: GRAMMAR, n: 26, make: qPattern, run: 'Mẫu → Ý nghĩa', back, key: 'g-pat' });
   testCard(mb, 'grammar', '20 câu điền ngữ pháp ngẫu nhiên từ tất cả các unit.', () => runQuiz(mb, { title: 'Kiểm tra ngữ pháp', gen: () => sample(GQUIZ, 20).map(qGrammar), rec: { kind: 'skills', key: 'grammar', pass: 70 }, back }));
+}
+
+/* ---- Trợ từ ---- */
+const PQ = (window.PQUIZ || []).map(r => ({ s: r[0], ans: r[1], d: r.slice(2, 5), vi: r[5], ex: r[6] }));
+const PD = Object.fromEntries((window.PDESC || []).map(r => [r[0], r[1]]));
+function qParticle(x) {
+  const m = mcq(x.ans, x.d), full = x.s.replace('（　）', x.ans);
+  return { kind: 'mcq', tag: 'Chọn trợ từ thích hợp', prompt: `<span class="jp">${esc(x.s).replace('（　）', '<b class="tgt">（　　）</b>')}</span>`, ...m, optClass: 'jp',
+    explain: `<span class="jp">${esc(full)}</span> ${spk(full)}<div class="mt small">${esc(x.vi)}</div><div class="mt"><b class="jp">${esc(x.ans)}</b>: ${esc(x.ex)}</div>`,
+    why: o => PD[o] ? `dùng để: ${esc(PD[o])} — không phải cách dùng cần ở câu này.` : 'không phù hợp ngữ pháp trong câu này.',
+    review: x.s.replace('（　）', `【${x.ans}】`) };
+}
+function skParticle(el) {
+  const mb = modeTabs(el, [['table', '📋 Bảng trợ từ'], ['prac', '✏️ Luyện tập'], ['test', '🏁 Kiểm tra']], 'table');
+  const back = () => viewSkills();
+  if (SS.mode === 'table') {
+    mb.innerHTML = `<p class="small">Các trợ từ N5–N4 thường gặp. Ví dụ lấy từ phần luyện tập (${PQ.length} câu).</p><table class="t"><thead><tr><th style="width:70px">Trợ từ</th><th>Cách dùng</th><th>Ví dụ</th></tr></thead><tbody>${(window.PDESC || []).map(([p, d]) => { const ex = PQ.filter(x => x.ans === p).slice(0, 2); return `<tr><td class="jp" style="font-size:22px"><b>${esc(p)}</b></td><td>${esc(d)}</td><td>${ex.map(x => { const f = x.s.replace('（　）', p); return `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;margin-bottom:4px">${spk(f)}<div><div class="jp">${esc(x.s).replace('（　）', `<b style="color:var(--accent)">${esc(p)}</b>`)}</div><div class="small">${esc(x.vi)}</div></div></div>`; }).join('')}</td></tr>`; }).join('')}</tbody></table>`;
+    return;
+  }
+  if (SS.mode === 'prac') return startCard(mb, { title: `✏️ Luyện trợ từ (${PQ.length} câu)`, desc: 'Chọn trợ từ thích hợp điền vào chỗ trống. Có giải thích đáp án đúng và vì sao các đáp án khác sai.', list: PQ, n: 20, make: qParticle, run: 'Trợ từ', back, key: 'p-prac' });
+  testCard(mb, 'particle', '20 câu trợ từ ngẫu nhiên.', () => runQuiz(mb, { title: 'Kiểm tra trợ từ', gen: () => sample(PQ, 20).map(qParticle), rec: { kind: 'skills', key: 'particle', pass: 70 }, back }));
 }
 
 /* ---- Sentences ---- */
