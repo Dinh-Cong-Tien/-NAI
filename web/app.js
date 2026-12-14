@@ -303,7 +303,7 @@ function renderQ(q, card, opt = {}) {
       fbw.innerHTML = `<div class="fb info">Bạn viết: <span class="jp">${esc(inp.value)}</span><br>Đáp án mẫu: <span class="jp" style="font-size:18px">${esc(q.show)}</span> ${spk(q.show)}<br><span class="small jp">${esc(q.kana || '')}</span><div class="small mt">Độ giống đáp án mẫu: <b>${best}%</b>. Tiếng Nhật có nhiều cách viết đúng — hãy tự so sánh rồi chấm.</div></div>`;
       selfBtns(ok2 => { fbw.innerHTML = ''; end(ok2, ansLine()); });
     };
-    if (!exam) { foot.innerHTML = `<button class="btn pri">Kiểm tra</button><span class="kbd">Enter</span>`; $('button', foot).onclick = check; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(); } }; setTimeout(() => inp.focus(), 30); }
+    if (!exam) { foot.innerHTML = `<button class="btn pri">Kiểm tra</button>`; $('button', foot).onclick = check; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(); } }; setTimeout(() => inp.focus(), 30); }
     ctl.enter = check;
   }
   else if (q.kind === 'arrange') {
@@ -325,7 +325,7 @@ function renderQ(q, card, opt = {}) {
     ctl.grade = () => picked.length === q.chunks.length && q.accept.some(a => same(a, ctl.value()));
     ctl.reveal = () => { ansEl.style.borderColor = ctl.grade() ? 'var(--ok)' : 'var(--bad)'; $$('.chip', body).forEach(b => b.disabled = true); if (exam) fbw.innerHTML = `<div class="small">${ctl.grade() ? '✓' : '✗'} Đáp án: <span class="jp">${esc(q.show)}</span></div>`; };
     const check = () => { if (ctl.done) return; if (picked.length < q.chunks.length) { toast('Hãy dùng hết các cụm từ'); return; } const ok = ctl.grade(); ctl.reveal(); end(ok, ansLine()); };
-    if (!exam) { foot.innerHTML = `<button class="btn pri">Kiểm tra</button><button class="btn" data-r>Xóa hết</button><span class="kbd">Enter</span>`; $('.pri', foot).onclick = check; $('[data-r]', foot).onclick = () => { picked.length = 0; draw(); }; }
+    if (!exam) { foot.innerHTML = `<button class="btn pri">Kiểm tra</button><button class="btn" data-r>Xóa hết</button>`; $('.pri', foot).onclick = check; $('[data-r]', foot).onclick = () => { picked.length = 0; draw(); }; }
     ctl.enter = check;
   }
   else if (q.kind === 'vifree') {
@@ -379,27 +379,40 @@ function renderQ(q, card, opt = {}) {
 /* ================= practice runner ================= */
 function runQuiz(el, cfg) {
   // cfg: {title, gen:()=>questions, rec:{kind,key,pass}, back:fn}
-  let qs = cfg.gen(), i = 0, score = 0, wrongs = [], wpos = [], ctl = null;
+  let qs = cfg.gen(), i = 0, score = 0, wrongs = [], wpos = [], hist = [];
+  keyHandler = null;
   if (cfg.resume) { i = cfg.resume.i; score = cfg.resume.score; wpos = cfg.resume.wrong.slice(); wrongs = wpos.map(p => qs[p]).filter(Boolean); }
   const persistNow = () => { if (!cfg.persist) return; P.resume = P.resume || {}; if (i >= qs.length) delete P.resume[cfg.persist.key]; else P.resume[cfg.persist.key] = { idxs: cfg.persist.idxs, i, score, wrong: wpos.slice() }; save(); };
+  // khung câu hỏi: k = câu đang xem; nút ← / → để xem lại các câu đã làm
+  const frame = k => {
+    el.innerHTML = `<div class="quiz"><div class="qhead"><button class="btn sm" data-back>← Thoát</button><span>${cfg.title}</span><span>Câu ${k + 1}/${qs.length} · ✓ ${score}</span></div><div class="bar"><i style="width:${i / qs.length * 100}%"></i></div>${k < i ? '<div class="pill warn" style="margin-bottom:8px">Đang xem lại câu đã làm</div>' : ''}<div class="qcard"></div>
+      <div class="row qnav"><button class="btn" data-prev ${hist[k - 1] ? '' : 'disabled'}>← Câu trước</button><span class="spacer"></span>${k < i ? '<button class="btn" data-fwd>Câu sau →</button>' : ''}</div></div>`;
+    $('[data-back]', el).onclick = cfg.back;
+    $('[data-prev]', el).onclick = () => past(k - 1);
+    const f = $('[data-fwd]', el); if (f) f.onclick = () => (k + 1 < i ? past(k + 1) : show());
+    return $('.qcard', el);
+  };
+  const freeze = card => $$('button:not([data-say]), input, textarea', card).forEach(b => b.disabled = true);
+  const past = k => { if (!hist[k]) return; const card = frame(k); card.innerHTML = hist[k]; freeze(card); };
+  const nextBtn = foot => { foot.innerHTML = `<button class="btn dark" data-next>${i + 1 < qs.length ? 'Câu tiếp →' : 'Xem kết quả'}</button>`; $('[data-next]', foot).onclick = () => { i++; show(); }; };
   const show = () => {
     if (i >= qs.length) return finish();
-    const q = qs[i];
-    el.innerHTML = `<div class="quiz"><div class="qhead"><button class="btn sm" data-back>← Thoát</button><span>${cfg.title}</span><span>Câu ${i + 1}/${qs.length} · ✓ ${score}</span></div><div class="bar"><i style="width:${i / qs.length * 100}%"></i></div><div class="qcard"></div><p class="kbd" style="text-align:center">Phím tắt: A–D (hoặc 1–4) chọn đáp án · Enter để kiểm tra / câu tiếp</p></div>`;
-    $('[data-back]', el).onclick = cfg.back;
-    ctl = renderQ(q, $('.qcard', el), {
+    const q = qs[i], card = frame(i);
+    if (hist[i]) { card.innerHTML = hist[i]; freeze(card); nextBtn($('.qfoot', card)); return; }
+    renderQ(q, card, {
       onResult: (ok, foot) => {
         if (ok) score++; else wrongs.push(q);
         if (!ok) wpos.push(i);
         i++; persistNow(); i--;
         if (q.wid) { if (ok) { if (P.wrong[q.wid]) { P.wrong[q.wid]--; if (P.wrong[q.wid] <= 0) delete P.wrong[q.wid]; } } else P.wrong[q.wid] = (P.wrong[q.wid] || 0) + 1; save(); }
-        foot.innerHTML = `<button class="btn dark" data-next>${i + 1 < qs.length ? 'Câu tiếp →' : 'Xem kết quả'}</button>`;
-        const nb = $('[data-next]', foot); nb.onclick = () => { i++; show(); }; setTimeout(() => nb.focus(), 20);
+        $$('input', card).forEach(x => x.setAttribute('value', x.value)); $$('textarea', card).forEach(x => x.textContent = x.value);
+        foot.innerHTML = ''; hist[i] = card.innerHTML;
+        $('.qhead span:last-child', el).textContent = `Câu ${i + 1}/${qs.length} · ✓ ${score}`;
+        nextBtn(foot);
       }
     });
   };
   const finish = () => {
-    keyHandler = null;
     const pct = Math.round(score / qs.length * 100);
     let recMsg = '';
     if (cfg.rec) {
@@ -410,19 +423,11 @@ function runQuiz(el, cfg) {
     el.innerHTML = `<div class="quiz"><div class="card result"><div class="small">${cfg.title}</div><div class="score ${pct >= (cfg.rec ? cfg.rec.pass : 70) ? 'ok' : 'bad'}">${pct}%</div><p>${score}/${qs.length} câu đúng</p>${recMsg}
       <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pri" data-again>Làm lại (đề mới)</button>${wrongs.length ? '<button class="btn" data-retry>Làm lại các câu sai</button>' : ''}<button class="btn" data-back>Quay lại</button></div>
       ${wrongs.length ? `<div class="review"><h3>Các câu sai (${wrongs.length})</h3>${wrongs.map(w => `<div class="it jp">${esc(w.review || '')}</div>`).join('')}</div>` : ''}</div></div>`;
-    $('[data-again]', el).onclick = () => { qs = cfg.gen(); i = 0; score = 0; wrongs = []; wpos = []; persistNow(); bindKeys(); show(); };
-    const rt = $('[data-retry]', el); if (rt) rt.onclick = () => { const w = wrongs.slice(); qs = shuffle(w.map(q => q.kind === 'mcq' ? Object.assign({}, q, mcqReshuffle(q)) : q)); i = 0; score = 0; wrongs = []; wpos = []; cfg = Object.assign({}, cfg, { rec: null, persist: null, title: cfg.title + ' – câu sai' }); bindKeys(); show(); };
+    $('[data-again]', el).onclick = () => { qs = cfg.gen(); i = 0; score = 0; wrongs = []; wpos = []; hist = []; persistNow(); show(); };
+    const rt = $('[data-retry]', el); if (rt) rt.onclick = () => { const w = wrongs.slice(); qs = shuffle(w.map(q => q.kind === 'mcq' ? Object.assign({}, q, mcqReshuffle(q)) : q)); i = 0; score = 0; wrongs = []; wpos = []; hist = []; cfg = Object.assign({}, cfg, { rec: null, persist: null, title: cfg.title + ' – câu sai' }); show(); };
     $('[data-back]', el).onclick = cfg.back;
   };
-  const bindKeys = () => keyHandler = e => {
-    if (!ctl) return;
-    const tag = (e.target.tagName || '').toLowerCase();
-    if (e.key === 'Enter') { const nb = $('[data-next]', el); if (nb) { e.preventDefault(); nb.click(); return; } if (tag === 'textarea') return; e.preventDefault(); if (ctl.enter) ctl.enter(); return; }
-    if (tag === 'input' || tag === 'textarea') return;
-    if (/^[1-4]$/.test(e.key) && ctl.key) ctl.key(+e.key);
-    else if (/^[a-d]$/i.test(e.key) && ctl.key) ctl.key('abcd'.indexOf(e.key.toLowerCase()) + 1);
-  };
-  bindKeys(); show();
+  show();
 }
 function mcqReshuffle(q) { const c = q.opts[q.ans]; const opts = shuffle(q.opts); return { opts, ans: opts.indexOf(c) }; }
 
