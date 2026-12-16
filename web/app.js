@@ -553,7 +553,7 @@ function viewHome() {
 }
 
 /* ================= VOCAB ================= */
-const VS = { unit: '18', mode: 'list' };
+const VS = { unit: '18', mode: 'list', sub: 'all' };
 function viewVocab() {
   keyHandler = null;
   const wrongN = ALLW.filter(w => P.wrong[w.id]).length;
@@ -561,7 +561,7 @@ function viewVocab() {
   const lbl = k => k === 'all' ? 'Tất cả' : k === 'wrong' ? `Từ sai (${wrongN})` : uLabel(k);
   const pool = k => k === 'SE' ? SE : k === 'all' ? ALLW : k === 'wrong' ? ALLW.filter(w => P.wrong[w.id]) : W.filter(w => w.u === k);
   const words = pool(VS.unit);
-  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['use', '🧩 Cách dùng từ'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
+  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
   const testable = !['all', 'wrong'].includes(VS.unit);
   app.innerHTML = `<h1>① Ôn luyện từ vựng</h1><p class="sub">Chọn unit, học bằng danh sách/flashcard rồi làm <b>Kiểm tra unit</b> (≥ 80% để hoàn thành).</p>
     <div class="tabs">${units.map(k => `<button class="tab ${VS.unit === k ? 'on' : ''}" data-u="${k}">${lbl(k)}${P.vocab[k] >= 80 ? ' ✓' : ''}</button>`).join('')}</div>
@@ -577,14 +577,22 @@ function viewVocab() {
   if (VS.mode === 'flash') return flashcards(el, words);
   const types = VS.mode === 'type' ? ['type'] : ['jp2vi', 'vi2jp', 'read'];
   const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả (Unit + SE)' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
-  if (VS.mode === 'mcq') { const ids = new Set(words.map(w => w.id)), list = [...words.map(w => ({ w })), ...USE.filter(x => ids.has(x.w.id)).map(x => ({ x }))];
-    return startCard(el, { title: `✅ Trắc nghiệm dạng đề – ${ul} (${words.length} từ · ${list.length} câu)`, desc: 'Mỗi từ có nhiều câu: chọn cách đọc (A–D) của từ gạch chân, và chọn từ thích hợp điền vào chỗ trống. Câu sai được lưu vào "Từ sai".', list, n: 20, make: it => it.x ? qUsage(it.x) : qCtx(it.w, words), run: 'Trắc nghiệm', back, key: vk }); }
-  if (VS.mode === 'mean') return startCard(el, { title: `🔤 Trắc nghiệm nghĩa – ${ul} (${words.length} từ)`, desc: 'Luyện nghĩa: Nhật → Việt và Việt → Nhật.', list: words, n: 20, make: w => qVocab(w, Math.random() < .5 ? 'jp2vi' : 'vi2jp', words), run: 'Trắc nghiệm nghĩa', back, key: vk });
-  if (VS.mode === 'use') {
-    const ids = new Set(words.map(w => w.id)), list = USE.filter(x => ids.has(x.w.id));
-    if (!list.length) { el.innerHTML = `<div class="card">Phần này chỉ có cho từ vựng Unit 18 – Sup (mỗi từ 2 câu, tổng ${USE.length} câu). Từ vựng SE chưa có câu cách dùng.</div>`; return; }
-    return startCard(el, { title: `🧩 Cách dùng từ – ${ul} (${list.length} câu)`, desc: 'Mỗi từ có 2 câu ví dụ. Đọc câu, chọn từ thích hợp điền vào chỗ trống (A–D). Câu sai được lưu vào "Từ sai".', list, n: 20, make: qUsage, run: 'Cách dùng từ', back, key: 'v-use-' + VS.unit });
+  if (VS.mode === 'use') { VS.mode = 'mcq'; VS.sub = 'use'; }
+  if (VS.mode === 'mcq') {
+    const ids = new Set(words.map(w => w.id));
+    const isK = w => { const ex = exOf(w); return ex ? hasKanji(parseEx(ex, w).surface) : hasKanji(main(w)); };
+    const kanji = [...words.filter(isK).map(w => ({ w })), ...KFILL.filter(x => ids.has(x.w.id)).map(k => ({ k }))];
+    const use = [...words.filter(w => !isK(w)).map(w => ({ w })), ...USE.filter(x => ids.has(x.w.id)).map(x => ({ x }))];
+    const subs = { all: ['📚 Tổng hợp', [...kanji, ...use], 'Trộn tất cả: đọc kanji, điền kanji, chọn từ điền vào chỗ trống, cách dùng từ.'], use: ['🧩 Cách dùng từ', use, 'Đọc câu, chọn từ thích hợp điền vào chỗ trống (A–D).'], kanji: ['🈴 Luyện kanji', kanji, 'Chọn cách đọc của từ kanji gạch chân, và chọn cách viết kanji đúng của từ gạch chân.'] };
+    if (!subs[VS.sub]) VS.sub = 'all';
+    const [nm, list, desc] = subs[VS.sub];
+    const bar = document.createElement('div'); bar.className = 'tabs'; bar.innerHTML = Object.entries(subs).map(([k, v]) => `<button class="tab ${VS.sub === k ? 'on' : ''}" data-sub="${k}">${v[0]} (${v[1].length})</button>`).join('');
+    const box = document.createElement('div'); el.append(bar, box);
+    $$('[data-sub]', bar).forEach(b => b.onclick = () => { VS.sub = b.dataset.sub; viewVocab(); });
+    if (!list.length) { box.innerHTML = '<div class="card">Phần này chưa có câu cho nhóm từ đã chọn.</div>'; return; }
+    return startCard(box, { title: `✅ Trắc nghiệm dạng đề · ${nm} – ${ul} (${list.length} câu)`, desc: desc + ' Câu sai được lưu vào "Từ sai".', list, n: 20, make: it => it.k ? qKFill(it.k) : it.x ? qUsage(it.x) : qCtx(it.w, words), run: nm, back, key: VS.sub === 'all' ? vk + '-all' : VS.sub === 'use' ? 'v-use2-' + VS.unit : 'v-kj-' + VS.unit });
   }
+  if (VS.mode === 'mean') return startCard(el, { title: `🔤 Trắc nghiệm nghĩa – ${ul} (${words.length} từ)`, desc: 'Luyện nghĩa: Nhật → Việt và Việt → Nhật.', list: words, n: 20, make: w => qVocab(w, Math.random() < .5 ? 'jp2vi' : 'vi2jp', words), run: 'Trắc nghiệm nghĩa', back, key: vk });
   if (VS.mode === 'type') return startCard(el, { title: `⌨️ Gõ từ – ${ul} (${words.length} từ)`, desc: 'Nhìn nghĩa tiếng Việt, gõ từ tiếng Nhật (hiragana hoặc romaji).', list: words, n: 15, make: w => qVocab(w, 'type', words), run: 'Gõ từ', back, key: vk });
   if (VS.mode === 'test') {
     const n = Math.min(20, words.length);
