@@ -433,7 +433,7 @@ function renderQ(q, card, opt = {}) {
 function runQuiz(el, cfg) {
   // cfg: {title, gen:()=>questions, rec:{kind,key,pass}, back:fn}
   let qs = cfg.gen(), i = 0, score = 0, wrongs = [], wpos = [], hist = [];
-  keyHandler = null;
+  keyHandler = e => { if (e.key !== 'Enter' || e.repeat || !el.isConnected) return; const t = e.target; if (t && t.matches && t.matches('textarea, input:not(:disabled), button')) return; const n = $('[data-next]', el); if (n) { e.preventDefault(); n.click(); } };
   if (cfg.resume) { i = cfg.resume.i; score = cfg.resume.score; wpos = cfg.resume.wrong.slice(); wrongs = wpos.map(p => qs[p]).filter(Boolean); }
   const persistNow = () => { if (!cfg.persist) return; P.resume = P.resume || {}; if (i >= qs.length) delete P.resume[cfg.persist.key]; else P.resume[cfg.persist.key] = { idxs: cfg.persist.idxs, i, score, wrong: wpos.slice() }; save(); };
   // khung câu hỏi: k = câu đang xem; nút ← / → để xem lại các câu đã làm
@@ -447,7 +447,7 @@ function runQuiz(el, cfg) {
   };
   const freeze = card => $$('button:not([data-say]), input, textarea', card).forEach(b => b.disabled = true);
   const past = k => { if (!hist[k]) return; const card = frame(k); card.innerHTML = hist[k]; freeze(card); };
-  const nextBtn = foot => { foot.innerHTML = `<button class="btn dark" data-next>${i + 1 < qs.length ? 'Câu tiếp →' : 'Xem kết quả'}</button>`; $('[data-next]', foot).onclick = () => { i++; show(); }; };
+  const nextBtn = foot => { foot.innerHTML = `<button class="btn dark" data-next>${i + 1 < qs.length ? 'Câu tiếp →' : 'Xem kết quả'} <span class="kbd" style="color:inherit;opacity:.75">Enter ↵</span></button>`; $('[data-next]', foot).onclick = () => { i++; show(); }; };
   const show = () => {
     if (i >= qs.length) return finish();
     const q = qs[i], card = frame(i);
