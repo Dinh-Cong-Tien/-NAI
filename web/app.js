@@ -561,7 +561,7 @@ function viewVocab() {
   const lbl = k => k === 'all' ? 'Tất cả' : k === 'wrong' ? `Từ sai (${wrongN})` : uLabel(k);
   const pool = k => k === 'SE' ? SE : k === 'all' ? ALLW : k === 'wrong' ? ALLW.filter(w => P.wrong[w.id]) : W.filter(w => w.u === k);
   const words = pool(VS.unit);
-  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
+  const modes = [['list', '📋 Danh sách'], ['flash', '🃏 Flashcard'], ['mcq', '✅ Trắc nghiệm (dạng đề)'], ['mean', '🔤 Trắc nghiệm nghĩa'], ['kanji', '🈴 Kanji'], ['type', '⌨️ Gõ từ'], ['test', '🏁 Kiểm tra unit']];
   const testable = !['all', 'wrong'].includes(VS.unit);
   app.innerHTML = `<h1>① Ôn luyện từ vựng</h1><p class="sub">Chọn unit, học bằng danh sách/flashcard rồi làm <b>Kiểm tra unit</b> (≥ 80% để hoàn thành).</p>
     <div class="tabs">${units.map(k => `<button class="tab ${VS.unit === k ? 'on' : ''}" data-u="${k}">${lbl(k)}${P.vocab[k] >= 80 ? ' ✓' : ''}</button>`).join('')}</div>
@@ -577,6 +577,7 @@ function viewVocab() {
   if (VS.mode === 'flash') return flashcards(el, words);
   const types = VS.mode === 'type' ? ['type'] : ['jp2vi', 'vi2jp', 'read'];
   const vk = `v-${VS.mode}-${VS.unit}`, ul = VS.unit === 'all' ? 'tất cả (Unit + SE)' : VS.unit === 'wrong' ? 'từ sai' : uLabel(VS.unit);
+  if (VS.mode === 'kanji') return vocabKanji(el, words, ul);
   if (VS.mode === 'use') { VS.mode = 'mcq'; VS.sub = 'use'; }
   if (VS.mode === 'mcq') {
     const ids = new Set(words.map(w => w.id));
@@ -603,6 +604,30 @@ function viewVocab() {
 function vocabStart(el, words, name, gen, back, desc) {
   el.innerHTML = `<div class="card"><h3>${name} – ${words.length} từ</h3>${desc ? `<p>${desc}</p>` : ''}<p class="small">Mỗi lượt lấy ngẫu nhiên tối đa ${name === 'Gõ từ' ? 15 : 20} câu. Câu sai sẽ được lưu vào "Từ sai".</p><button class="btn pri" id="go">Bắt đầu</button></div>`;
   $('#go').onclick = () => runQuiz(el, { title: name, gen, back });
+}
+function vocabKanji(el, words, ul) {
+  const items = words.filter(w => hasKanji(main(w))).map(w => ({ w, k: clean(main(w)).replace(/[〜～]/g, ''), r: clean(w.kana).replace(/[〜～]/g, ''), vi: w.vi }));
+  if (!items.length) { el.innerHTML = '<div class="card">Nhóm từ này không có từ nào viết bằng kanji.</div>'; return; }
+  const subs = [['table', '📋 Bảng kanji'], ['read', '👁 Đọc kanji'], ['pick', '✍️ Chọn kanji'], ['draw', '🖊 Viết tay']];
+  if (!subs.some(x => x[0] === VS.ksub)) VS.ksub = 'table';
+  const bar = document.createElement('div'); bar.className = 'tabs'; bar.innerHTML = subs.map(([k, n]) => `<button class="tab ${VS.ksub === k ? 'on' : ''}" data-ks="${k}">${n}</button>`).join('');
+  const box = document.createElement('div'); el.append(bar, box);
+  $$('[data-ks]', bar).forEach(b => b.onclick = () => { VS.ksub = b.dataset.ks; viewVocab(); });
+  const back = () => viewVocab(), key = s => `vk-${s}-${VS.unit}`;
+  if (VS.ksub === 'table') {
+    box.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="small">${items.length} từ có kanji – ${ul}</span><span class="spacer"></span><label class="small"><input type="checkbox" id="kh"> Che cách đọc & nghĩa (tự kiểm tra)</label></div><table class="t"><thead><tr><th style="width:40px">#</th><th>Kanji</th><th>Cách đọc</th><th>Âm Hán Việt</th><th>Nghĩa</th><th style="width:44px"></th></tr></thead><tbody id="ktb"></tbody></table>`;
+    const draw = () => { const h = $('#kh').checked; const hid = s => h ? `<span class="small reveal" style="cursor:pointer">[bấm]</span><span class="hide">${s}</span>` : s;
+      $('#ktb').innerHTML = items.map((x, i) => `<tr><td class="small">${i + 1}</td><td class="jp" style="font-size:24px"><b>${esc(x.k)}</b></td><td class="jp">${hid(esc(x.r))}</td><td class="small">${hvLine(x.k).replace(/<\/?div[^>]*>/g, '')}</td><td>${hid(esc(x.vi))}</td><td>${spk(x.r)}</td></tr>`).join('');
+      $$('.reveal', $('#ktb')).forEach(r => r.onclick = () => { r.nextElementSibling.classList.remove('hide'); r.remove(); }); };
+    $('#kh').onchange = draw; draw(); return;
+  }
+  const make = {
+    read: x => { const m = mcq(x.r, distract(x.r, items.map(y => y.r).filter(r => r !== x.r))); return { kind: 'mcq', why: o => readDiff(x.r, o), tag: 'Chọn cách đọc đúng', prompt: `<span class="jp huge">${esc(x.k)}</span>`, ...m, optClass: 'jp', explain: `<span class="jp">${esc(x.k)}（${esc(x.r)}）</span> ${spk(x.r)} — ${esc(x.vi)}${hvLine(x.k)}`, wid: x.w.id, review: `${x.k} = ${x.r}` }; },
+    pick: x => { let f = kanjiFakes(x.k); if (f.length < 3) f = f.concat(distract(x.k, items.map(y => y.k).filter(k => k !== x.k && !f.includes(k)), 3 - f.length)); const m = mcq(x.k, f); return { kind: 'mcq', why: o => kanjiDiff(x.k, o), tag: 'Chọn cách viết kanji đúng', prompt: `<span class="jp">${esc(x.r)}</span> <span class="small">(${esc(x.vi)})</span>`, ...m, optClass: 'jp', explain: `<span class="jp">${esc(x.k)}（${esc(x.r)}）</span> ${spk(x.r)}${hvLine(x.k)}`, wid: x.w.id, review: `${x.r} = ${x.k}` }; },
+    draw: x => qKDraw(x),
+  }[VS.ksub];
+  const t = { read: ['👁 Đọc kanji', 'Nhìn kanji, chọn cách đọc đúng (A–D).'], pick: ['✍️ Chọn kanji', 'Nhìn cách đọc + nghĩa, chọn cách viết kanji đúng — phương án sai dùng chữ Hán trông giống nhau.'], draw: ['🖊 Viết tay', 'Nhìn cách đọc, tự viết tay chữ Hán rồi so với đáp án.'] }[VS.ksub];
+  return startCard(box, { title: `${t[0]} – ${ul} (${items.length} từ)`, desc: t[1], list: items, n: 20, make, run: t[0], back, key: key(VS.ksub) });
 }
 function vocabList(el, words) {
   el.innerHTML = `<div class="row" style="margin-bottom:10px"><input class="inp" id="q" placeholder="Tìm từ (Nhật / Việt)…" style="flex:1;max-width:340px"><label class="small"><input type="checkbox" id="hideVi"> Che nghĩa (tự kiểm tra)</label><span class="spacer"></span><span class="small">${words.length} từ</span></div>
