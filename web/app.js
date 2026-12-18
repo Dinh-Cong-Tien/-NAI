@@ -493,6 +493,7 @@ const SKILLS = [
   { key: 'kanji', name: '✍️ Kanji', pass: 70 },
   { key: 'particle', name: '🧷 Trợ từ', pass: 70, opt: true },
   { key: 'read', name: '📖 Đọc hiểu SE', pass: 70, opt: true },
+  { key: 'speak', name: '🗣 Luyện nói', pass: 100, opt: true },
 ];
 function listenPct() { return Math.round(LISTENING.reduce((a, l) => a + (P.listen[l.id] || 0), 0) / LISTENING.length); }
 function vocabStatus() { return [...VUNITS, 'SE'].map(k => ({ k, label: uLabel(k), best: P.vocab[k] || 0, ok: (P.vocab[k] || 0) >= 80 })); }
@@ -674,7 +675,7 @@ function viewSkills() {
     <div class="tabs big">${st.map(s => `<button class="tab ${SS.tab === s.key ? 'on' : ''}" data-t="${s.key}">${s.name}${s.ok ? ' ✓' : ''}</button>`).join('')}</div><div id="sbody"></div>`;
   $$('[data-t]').forEach(b => b.onclick = () => { SS.tab = b.dataset.t; SS.mode = null; SS.unit = 'all'; viewSkills(); });
   const el = $('#sbody');
-  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji, particle: skParticle, read: skRead })[SS.tab](el);
+  ({ listen: skListen, grammar: skGrammar, jp2vi: skJ2V, vi2jp: skV2J, kanji: skKanji, particle: skParticle, read: skRead, speak: skSpeak })[SS.tab](el);
 }
 function modeTabs(el, modes, def) {
   if (!SS.mode || !modes.some(m => m[0] === SS.mode)) SS.mode = def;
@@ -961,6 +962,67 @@ function tfBlock(L, container, onScore) {
     onScore && onScore(pct);
   };
   $('[data-scr]', container).onclick = () => { const w = $('.scrw', container); w.innerHTML = w.innerHTML ? '' : scriptOf(L); };
+}
+
+/* ---- Luyện nói (hỏi thăm đời sống) ---- */
+const KW = (window.KAIWA || []).flatMap((g, gi) => g.qs.map((r, k) => ({ id: `k${gi}-${k}`, gi, c: g.c, ja: r[0], ro: r[1], vi: r[2], a: r[3], ar: r[4], av: r[5], g: r[6] })));
+const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let srNow = null;
+function micListen(btn, out) {
+  if (srNow) { srNow.stop(); return; }
+  if (!SRec) { out.innerHTML = '<span class="small">⚠️ Trình duyệt này không hỗ trợ nhận giọng nói — hãy dùng Chrome hoặc Edge. Bạn vẫn có thể tự nói to rồi so với câu mẫu.</span>'; return; }
+  const r = new SRec(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 1; srNow = r;
+  btn.textContent = '⏺ Đang nghe… (bấm để dừng)'; btn.classList.add('playing');
+  out.innerHTML = '<span class="small">🎙 Hãy nói câu trả lời bằng tiếng Nhật…</span>';
+  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(''); out.innerHTML = `<span class="small">Máy nghe được:</span> <span class="jp" style="font-size:18px"><b>${esc(t)}</b></span>`; };
+  r.onerror = e => { out.innerHTML = `<span class="small">⚠️ ${e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Chưa cho phép dùng micro — bấm biểu tượng 🔒 trên thanh địa chỉ để cho phép.' : e.error === 'no-speech' ? 'Không nghe thấy tiếng, thử lại nhé.' : 'Không nhận dạng được (' + e.error + '), cần kết nối mạng.'}</span>`; };
+  r.onend = () => { srNow = null; btn.textContent = '🎤 Nói câu trả lời'; btn.classList.remove('playing'); };
+  try { r.start(); } catch (e) { srNow = null; }
+}
+const kwCount = () => Object.keys(P.kaiwa || {}).filter(k => KW.some(y => y.id === k)).length;
+function kwDone(x) { P.kaiwa = P.kaiwa || {}; if (!P.kaiwa[x.id]) { P.kaiwa[x.id] = 1; record('skills', 'speak', Math.round(kwCount() / KW.length * 100)); } }
+function skSpeak(el) {
+  if (srNow) srNow.stop();
+  const mb = modeTabs(el, [['prac', '🎤 Luyện hỏi đáp'], ['list', '📋 Danh sách câu']], 'prac');
+  if (SS.kc == null) SS.kc = 'all';
+  const cats = (window.KAIWA || []).map(g => g.c);
+  const tb = document.createElement('div'); tb.className = 'row'; tb.style.marginBottom = '12px';
+  tb.innerHTML = `<span class="small">Chủ đề:</span>${['all', ...cats.keys()].map(k => `<button class="tab ${String(SS.kc) === String(k) ? 'on' : ''}" data-kc="${k}">${k === 'all' ? 'Tất cả' : esc(cats[k])}</button>`).join('')}`;
+  mb.appendChild(tb);
+  $$('[data-kc]', tb).forEach(b => b.onclick = () => { SS.kc = b.dataset.kc; SS.ki = 0; SS.kord = null; viewSkills(); });
+  const list = KW.filter(x => SS.kc === 'all' || String(x.gi) === String(SS.kc));
+  const body = document.createElement('div'); mb.appendChild(body);
+  const ansHtml = x => `<div class="fb info"><div class="row" style="flex-wrap:nowrap">${spk(x.a)}<span class="jp" style="font-size:18px"><b>${esc(x.a)}</b></span></div><div class="small" style="font-style:italic">${esc(x.ar)}</div><div class="small">${esc(x.av)}</div><div class="small mt">Mẫu câu: <span class="jp"><b>${esc(x.g)}</b></span></div></div>`;
+  if (SS.mode === 'list') {
+    body.innerHTML = `<div class="row" style="margin-bottom:8px"><label class="small"><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label><span class="spacer"></span><span class="small">Bấm “💬 Trả lời mẫu” để xem gợi ý cách trả lời.</span></div>` +
+      cats.map((c, gi) => { const qs = list.filter(x => x.gi === gi); return qs.length ? `<div class="card mt"><h3>${esc(c)}</h3>${qs.map(x => `<div class="eq"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spk(x.ja)}<div style="flex:1"><div class="jp" style="font-size:19px"><b>${esc(x.ja)}</b></div>${SS.kro ? `<div class="small" style="font-style:italic">${esc(x.ro)}</div>` : ''}<div class="small">${esc(x.vi)}</div><details class="mt"><summary class="small" style="cursor:pointer">💬 Trả lời mẫu</summary>${ansHtml(x)}</details></div></div></div>`).join('')}</div>` : ''; }).join('');
+    $('#kro', body).onchange = e => { SS.kro = e.target.checked; viewSkills(); };
+    return;
+  }
+  if (!SS.kord || SS.kord.length !== list.length) SS.kord = list.map((_, i) => i);
+  SS.ki = Math.max(0, Math.min(SS.ki || 0, list.length - 1));
+  const draw = say => {
+    if (srNow) srNow.stop();
+    const x = list[SS.kord[SS.ki]];
+    body.innerHTML = `<div class="card"><div class="row"><span class="pill">Câu ${SS.ki + 1}/${list.length}</span><span class="small">${esc(x.c)}</span><span class="spacer"></span><span class="small">Đã luyện ${kwCount()}/${KW.length} câu</span></div>
+      <div class="row mt small"><label><input type="checkbox" id="khide" ${SS.khide ? 'checked' : ''}> Ẩn chữ câu hỏi (chỉ nghe)</label><label><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label><label><input type="checkbox" id="kvi" ${SS.kvi ? 'checked' : ''}> Hiện nghĩa</label></div>
+      <div class="qprompt mt" style="font-size:22px">${spk(x.ja)} ${SS.khide ? '<span class="small" data-showq style="cursor:pointer">🎧 Nghe câu hỏi rồi trả lời <u>(bấm để hiện chữ)</u></span>' : `<span class="jp">${esc(x.ja)}</span>`}</div>
+      ${SS.kro && !SS.khide ? `<div class="small" style="font-style:italic">${esc(x.ro)}</div>` : ''}${SS.kvi ? `<div class="small">${esc(x.vi)}</div>` : ''}
+      <div class="row mt"><button class="btn pri" data-mic>🎤 Nói câu trả lời</button><button class="btn" data-ans>💬 Xem câu trả lời mẫu</button></div><div class="mic mt"></div><div class="kans mt"></div>
+      <div class="row mt"><button class="btn" data-kp ${SS.ki ? '' : 'disabled'}>← Câu trước</button><button class="btn dark" data-kn>${SS.ki + 1 < list.length ? 'Câu sau →' : 'Về câu 1 ↺'}</button><span class="spacer"></span><button class="btn sm" data-ksh>🔀 Trộn thứ tự</button></div></div>
+      <p class="small">Cách luyện: nghe câu hỏi → tự trả lời thành tiếng (bấm 🎤 để máy nghe thử) → xem câu trả lời mẫu và đọc to theo. Nên tự thay bằng thông tin thật của bạn.</p>`;
+    $('#khide', body).onchange = e => { SS.khide = e.target.checked; draw(); };
+    $('#kro', body).onchange = e => { SS.kro = e.target.checked; draw(); };
+    $('#kvi', body).onchange = e => { SS.kvi = e.target.checked; draw(); };
+    const sq = $('[data-showq]', body); if (sq) sq.onclick = () => { sq.outerHTML = `<span class="jp">${esc(x.ja)}</span><div class="small" style="font-style:italic">${esc(x.ro)}</div>`; };
+    $('[data-mic]', body).onclick = e => micListen(e.currentTarget, $('.mic', body));
+    $('[data-ans]', body).onclick = () => { kwDone(x); $('.kans', body).innerHTML = `<div class="small">Câu hỏi: <span class="jp">${esc(x.ja)}</span> — ${esc(x.vi)}</div>` + ansHtml(x); };
+    $('[data-kp]', body).onclick = () => { SS.ki--; draw(true); };
+    $('[data-kn]', body).onclick = () => { SS.ki = (SS.ki + 1) % list.length; draw(true); };
+    $('[data-ksh]', body).onclick = () => { SS.kord = shuffle(list.map((_, i) => i)); SS.ki = 0; draw(true); toast('Đã trộn thứ tự câu hỏi'); };
+    if (say) setTimeout(() => speak(x.ja), 200);
+  };
+  draw(false);
 }
 
 /* ---- Sentences ---- */
