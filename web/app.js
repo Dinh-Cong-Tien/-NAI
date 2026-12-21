@@ -970,21 +970,35 @@ const PB = (window.PBL || []).flatMap((g, gi) => g.qs.map((r, k) => ({ id: `p${g
 const ALLK = KW.concat(PB);
 const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let srNow = null;
+function micStop() { if (srNow) { srNow.want = false; try { srNow.r && srNow.r.stop(); } catch (e) {} } }
 function micListen(btn, out) {
-  if (srNow) { srNow.stop(); return; }
+  if (srNow) { micStop(); return; }
   if (!SRec) { out.innerHTML = '<span class="small">⚠️ Trình duyệt này không hỗ trợ nhận giọng nói — hãy dùng Chrome hoặc Edge. Bạn vẫn có thể tự nói to rồi so với câu mẫu.</span>'; return; }
-  const r = new SRec(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 1; srNow = r;
-  btn.textContent = '⏺ Đang nghe… (bấm để dừng)'; btn.classList.add('playing');
-  out.innerHTML = '<span class="small">🎙 Hãy nói câu trả lời bằng tiếng Nhật…</span>';
-  r.onresult = e => { const t = [...e.results].map(x => x[0].transcript).join(''); out.innerHTML = `<span class="small">Máy nghe được:</span> <span class="jp" style="font-size:18px"><b>${esc(t)}</b></span>`; };
-  r.onerror = e => { out.innerHTML = `<span class="small">⚠️ ${e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Chưa cho phép dùng micro — bấm biểu tượng 🔒 trên thanh địa chỉ để cho phép.' : e.error === 'no-speech' ? 'Không nghe thấy tiếng, thử lại nhé.' : 'Không nhận dạng được (' + e.error + '), cần kết nối mạng.'}</span>`; };
-  r.onend = () => { srNow = null; btn.textContent = '🎤 Nói câu trả lời'; btn.classList.remove('playing'); };
-  try { r.start(); } catch (e) { srNow = null; }
+  const st = { want: true, text: '', err: '' }; srNow = st;
+  btn.textContent = '⏹ Đang nghe… bấm để dừng'; btn.classList.add('playing');
+  const show = (tmp, done) => {
+    const t = st.text + (tmp || '');
+    out.innerHTML = st.err ? `<span class="small">⚠️ ${st.err}</span>` : t ? `<span class="small">${done ? 'Máy nghe được:' : '🎙 Đang nghe… (nói xong bấm ⏹ để dừng)'}</span> <span class="jp" style="font-size:18px"><b>${esc(t)}</b></span>` : `<span class="small">${done ? 'Không nghe thấy tiếng, thử lại nhé.' : '🎙 Hãy nói câu trả lời bằng tiếng Nhật… (micro vẫn mở cho đến khi bạn bấm ⏹ dừng)'}</span>`;
+  };
+  const finish = () => { if (srNow === st) srNow = null; btn.textContent = '🎤 Nói câu trả lời'; btn.classList.remove('playing'); show('', true); };
+  const start = () => {
+    const r = new SRec(); r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; st.r = r;
+    r.onresult = e => { let tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) st.text += t; else tmp += t; } show(tmp); };
+    r.onerror = e => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      st.want = false;
+      st.err = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Chưa cho phép dùng micro — bấm biểu tượng 🔒 trên thanh địa chỉ để cho phép.' : 'Không nhận dạng được (' + e.error + '), cần kết nối mạng.';
+    };
+    r.onend = () => { if (st.want && srNow === st) { setTimeout(() => { if (st.want && srNow === st) { try { start(); } catch (e) { finish(); } } else finish(); }, 150); } else finish(); };
+    r.start();
+  };
+  show('');
+  try { start(); } catch (e) { finish(); }
 }
 const kwCount = (src = ALLK) => src.filter(y => P.kaiwa && P.kaiwa[y.id]).length;
 function kwDone(x) { P.kaiwa = P.kaiwa || {}; if (!P.kaiwa[x.id]) { P.kaiwa[x.id] = 1; record('skills', 'speak', Math.round(kwCount() / ALLK.length * 100)); } }
 function skSpeak(el) {
-  if (srNow) srNow.stop();
+  micStop();
   const mb = modeTabs(el, [['prac', '🎤 Luyện hỏi đáp'], ['list', '📋 Danh sách câu']], 'prac');
   const isP = SS.kset === 'pbl', SRC = isP ? PB : KW;
   const sb = document.createElement('div'); sb.className = 'row'; sb.style.marginBottom = '8px';
@@ -1010,7 +1024,7 @@ function skSpeak(el) {
   if (!SS.kord || SS.kord.length !== list.length) SS.kord = list.map((_, i) => i);
   SS.ki = Math.max(0, Math.min(SS.ki || 0, list.length - 1));
   const draw = say => {
-    if (srNow) srNow.stop();
+    micStop();
     const x = list[SS.kord[SS.ki]];
     body.innerHTML = `<div class="card"><div class="row"><span class="pill">Câu ${SS.ki + 1}/${list.length}</span><span class="small">${esc(x.c)}</span><span class="spacer"></span><span class="small">Đã luyện ${kwCount(SRC)}/${SRC.length} câu</span></div>
       <div class="row mt small"><label><input type="checkbox" id="khide" ${SS.khide ? 'checked' : ''}> Ẩn chữ câu hỏi (chỉ nghe)</label>${isP ? '' : `<label><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label>`}<label><input type="checkbox" id="kvi" ${SS.kvi ? 'checked' : ''}> Hiện nghĩa</label></div>
