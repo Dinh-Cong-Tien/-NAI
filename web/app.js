@@ -968,6 +968,7 @@ function tfBlock(L, container, onScore) {
 const KW = (window.KAIWA || []).flatMap((g, gi) => g.qs.map((r, k) => ({ id: `k${gi}-${k}`, gi, c: g.c, ja: r[0], ro: r[1], vi: r[2], a: r[3], ar: r[4], av: r[5], g: r[6] })));
 const PB = (window.PBL || []).flatMap((g, gi) => g.qs.map((r, k) => ({ id: `p${gi}-${k}`, gi, c: g.c, ja: r[0], ro: '', vi: r[1], a: r[2], ar: '', av: r[3], g: '', n: r[4] })));
 const ALLK = KW.concat(PB);
+const KTOP = (window.KAIWA_TOP || []).map(t => [t.h, t.ids.map(id => KW.find(y => y.id === id)).filter(Boolean).map(x => Object.assign({}, x, { sec: t.h }))]);
 const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let srNow = null;
 function micStop() { if (srNow) { srNow.want = false; try { srNow.r && srNow.r.stop(); } catch (e) {} } }
@@ -1004,20 +1005,21 @@ function skSpeak(el) {
   const sb = document.createElement('div'); sb.className = 'row'; sb.style.marginBottom = '8px';
   sb.innerHTML = `<span class="small">Bộ câu:</span><button class="tab ${isP ? '' : 'on'}" data-ks="life">🏠 Hỏi thăm đời sống (${KW.length})</button><button class="tab ${isP ? 'on' : ''}" data-ks="pbl">🎓 PBL – vấn đáp dự án (${PB.length})</button>`;
   mb.appendChild(sb);
-  $$('[data-ks]', sb).forEach(b => b.onclick = () => { if ((b.dataset.ks === 'pbl') === isP) return; SS.kset = b.dataset.ks; SS.kc = 'all'; SS.ki = 0; SS.kord = null; viewSkills(); });
-  if (SS.kc == null) SS.kc = 'all';
+  $$('[data-ks]', sb).forEach(b => b.onclick = () => { if ((b.dataset.ks === 'pbl') === isP) return; SS.kset = b.dataset.ks; SS.kc = null; SS.ki = 0; SS.kord = null; viewSkills(); });
   const cats = ((isP ? window.PBL : window.KAIWA) || []).map(g => g.c);
-  if (SS.kc !== 'all' && !cats[SS.kc]) SS.kc = 'all';
+  if (SS.kc == null || (SS.kc === 'top' && (isP || !KTOP.length))) SS.kc = isP || !KTOP.length ? 'all' : 'top';
+  if (SS.kc !== 'all' && SS.kc !== 'top' && !cats[SS.kc]) SS.kc = 'all';
+  const isTop = SS.kc === 'top';
   const tb = document.createElement('div'); tb.className = 'row'; tb.style.marginBottom = '12px';
-  tb.innerHTML = `<span class="small">${isP ? 'Nhóm câu' : 'Chủ đề'}:</span>${['all', ...cats.keys()].map(k => `<button class="tab ${String(SS.kc) === String(k) ? 'on' : ''}" data-kc="${k}">${k === 'all' ? 'Tất cả' : esc(cats[k])}</button>`).join('')}`;
+  tb.innerHTML = `<span class="small">${isP ? 'Nhóm câu' : 'Chủ đề'}:</span>${[...(isP || !KTOP.length ? [] : ['top']), 'all', ...cats.keys()].map(k => `<button class="tab ${String(SS.kc) === String(k) ? 'on' : ''}" data-kc="${k}">${k === 'top' ? '⭐ Thứ tự GV hay hỏi' : k === 'all' ? 'Tất cả' : esc(cats[k])}</button>`).join('')}`;
   mb.appendChild(tb);
   $$('[data-kc]', tb).forEach(b => b.onclick = () => { SS.kc = b.dataset.kc; SS.ki = 0; SS.kord = null; viewSkills(); });
-  const list = SRC.filter(x => SS.kc === 'all' || String(x.gi) === String(SS.kc));
+  const list = isTop ? KTOP.flatMap(t => t[1]) : SRC.filter(x => SS.kc === 'all' || String(x.gi) === String(SS.kc));
   const body = document.createElement('div'); mb.appendChild(body);
   const ansHtml = x => `<div class="fb info"><div class="row" style="flex-wrap:nowrap">${spk(x.a)}<span class="jp" style="font-size:18px"><b>${esc(x.a)}</b></span></div>${x.ar ? `<div class="small" style="font-style:italic">${esc(x.ar)}</div>` : ''}<div class="small">${esc(x.av)}</div>${x.g ? `<div class="small mt">Mẫu câu: <span class="jp"><b>${esc(x.g)}</b></span></div>` : ''}${x.n ? `<div class="small mt">📌 ${esc(x.n)}</div>` : ''}</div>`;
   if (SS.mode === 'list') {
-    body.innerHTML = `<div class="row" style="margin-bottom:8px">${isP ? '' : `<label class="small"><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label>`}<span class="spacer"></span><span class="small">Bấm “💬 Trả lời mẫu” để xem gợi ý cách trả lời.</span></div>` +
-      cats.map((c, gi) => { const qs = list.filter(x => x.gi === gi); return qs.length ? `<div class="card mt"><h3>${esc(c)}</h3>${qs.map(x => `<div class="eq"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${spk(x.ja)}<div style="flex:1"><div class="jp" style="font-size:19px"><b>${esc(x.ja)}</b></div>${SS.kro && x.ro ? `<div class="small" style="font-style:italic">${esc(x.ro)}</div>` : ''}<div class="small">${esc(x.vi)}</div><details class="mt"><summary class="small" style="cursor:pointer">💬 Trả lời mẫu</summary>${ansHtml(x)}</details></div></div></div>`).join('')}</div>` : ''; }).join('');
+    body.innerHTML = `<div class="row" style="margin-bottom:8px">${isP ? '' : `<label class="small"><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label>`}<span class="spacer"></span><span class="small">${isTop ? 'Sắp theo thứ tự giảng viên hay hỏi: từ bản thân → sinh hoạt → gia đình → sở thích → học tập → tương lai. ' : ''}Bấm “💬 Trả lời mẫu” để xem gợi ý cách trả lời.</span></div>` +
+      (isTop ? KTOP : cats.map((c, gi) => [c, list.filter(x => x.gi === gi)])).map(([c, qs]) => { return qs.length ? `<div class="card mt"><h3>${esc(c)}</h3>${qs.map(x => `<div class="eq"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${isTop ? `<span class="pill">${list.indexOf(x) + 1}</span>` : ''}${spk(x.ja)}<div style="flex:1"><div class="jp" style="font-size:19px"><b>${esc(x.ja)}</b></div>${SS.kro && x.ro ? `<div class="small" style="font-style:italic">${esc(x.ro)}</div>` : ''}<div class="small">${esc(x.vi)}</div><details class="mt"><summary class="small" style="cursor:pointer">💬 Trả lời mẫu</summary>${ansHtml(x)}</details></div></div></div>`).join('')}</div>` : ''; }).join('');
     const kr = $('#kro', body); if (kr) kr.onchange = e => { SS.kro = e.target.checked; viewSkills(); };
     return;
   }
@@ -1026,7 +1028,7 @@ function skSpeak(el) {
   const draw = say => {
     micStop();
     const x = list[SS.kord[SS.ki]];
-    body.innerHTML = `<div class="card"><div class="row"><span class="pill">Câu ${SS.ki + 1}/${list.length}</span><span class="small">${esc(x.c)}</span><span class="spacer"></span><span class="small">Đã luyện ${kwCount(SRC)}/${SRC.length} câu</span></div>
+    body.innerHTML = `<div class="card"><div class="row"><span class="pill">Câu ${SS.ki + 1}/${list.length}</span><span class="small">${esc(x.sec || x.c)}</span><span class="spacer"></span><span class="small">Đã luyện ${kwCount(SRC)}/${SRC.length} câu</span></div>
       <div class="row mt small"><label><input type="checkbox" id="khide" ${SS.khide ? 'checked' : ''}> Ẩn chữ câu hỏi (chỉ nghe)</label>${isP ? '' : `<label><input type="checkbox" id="kro" ${SS.kro ? 'checked' : ''}> Hiện romaji</label>`}<label><input type="checkbox" id="kvi" ${SS.kvi ? 'checked' : ''}> Hiện nghĩa</label></div>
       <div class="qprompt mt" style="font-size:22px">${spk(x.ja)} ${SS.khide ? '<span class="small" data-showq style="cursor:pointer">🎧 Nghe câu hỏi rồi trả lời <u>(bấm để hiện chữ)</u></span>' : `<span class="jp">${esc(x.ja)}</span>`}</div>
       ${SS.kro && !SS.khide ? `<div class="small" style="font-style:italic">${esc(x.ro)}</div>` : ''}${SS.kvi ? `<div class="small">${esc(x.vi)}</div>` : ''}
