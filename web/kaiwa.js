@@ -56,6 +56,18 @@ window.KAIWA = [
  ['ことしの たんじょうびに、なにを もらいましたか。','Kotoshi no tanjōbi ni, nani o moraimashita ka.','Sinh nhật năm nay bạn được tặng gì?','ははから あたらしい とけいを もらいました。','Haha kara atarashii tokei o moraimashita.','Tôi được mẹ tặng một chiếc đồng hồ mới.','～から ～を もらいました']]},
 ];
 
+// Thứ tự giảng viên hay hỏi: từ bản thân đi ra (id = k<nhóm>-<câu> của KAIWA)
+window.KAIWA_TOP = [
+{ h:'① Bản thân & ngày sinh', ids:['k8-3','k8-0','k8-1','k8-2','k8-5','k8-4'] },
+{ h:'② Sức khỏe & sinh hoạt hằng ngày', ids:['k0-0','k0-1','k5-3','k5-0','k0-3','k0-2'] },
+{ h:'③ Gia đình & bạn bè', ids:['k6-0','k6-2','k6-1','k6-3'] },
+{ h:'④ Sở thích, cuối tuần & sinh nhật', ids:['k2-1','k2-0','k2-3','k2-2','k8-6','k8-7'] },
+{ h:'⑤ Ăn uống & mua sắm', ids:['k3-0','k3-2','k3-1','k3-3'] },
+{ h:'⑥ Thời tiết & đi lại', ids:['k5-2','k5-1'] },
+{ h:'⑦ Học tập & tiếng Nhật', ids:['k1-0','k7-6','k7-1','k1-2','k7-7','k1-1','k1-3'] },
+{ h:'⑧ Tương lai & ước mơ', ids:['k4-2','k7-0','k7-4','k7-3','k7-2','k7-8','k4-0','k7-9','k7-5','k4-1'] },
+];
+
 // PBL – vấn đáp dự án. Mỗi câu: [câu hỏi, nghĩa câu hỏi, câu trả lời, nghĩa câu trả lời, ghi chú]
 window.PBL = [
 { c:'📝 5 câu đã soạn', qs:[
