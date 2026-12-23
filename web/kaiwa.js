@@ -45,6 +45,15 @@ window.KAIWA = [
  ['いま、いちばん がんばって いる ことは なんですか。','Ima, ichiban ganbatte iru koto wa nan desu ka.','Hiện giờ điều bạn đang cố gắng nhất là gì?','いまは、にほんごのうりょくしけんの N3に ごうかく できるように、がんばって います。','Ima wa, Nihongo nōryoku shiken no N3 ni gōkaku dekiru yō ni, ganbatte imasu.','Hiện tại tôi đang cố gắng để đỗ kỳ thi năng lực tiếng Nhật N3.','～ように、がんばって います'],
  ['ゆめの ために、いま なにか じゅんび して いますか。','Yume no tame ni, ima nanika junbi shite imasu ka.','Vì ước mơ, hiện giờ bạn có đang chuẩn bị gì không?','はい、まいにち えいごと にほんごを べんきょう して、おかねも すこしずつ ためて います。','Hai, mainichi eigo to nihongo o benkyō shite, okane mo sukoshizutsu tamete imasu.','Có, mỗi ngày tôi học tiếng Anh và tiếng Nhật, và cũng tiết kiệm tiền từng chút một.','～の ために / ～て います'],
  ['もし にほんで はたらく ことが できたら、どこに すみたいですか。','Moshi Nihon de hataraku koto ga dekitara, doko ni sumitai desu ka.','Nếu được làm việc ở Nhật, bạn muốn sống ở đâu?','とうきょうに すみたいです。べんりで、しごとも おおいですから。','Tōkyō ni sumitai desu. Benri de, shigoto mo ōi desu kara.','Tôi muốn sống ở Tokyo vì tiện lợi và có nhiều việc làm.','もし ～たら / ～から']]},
+{ c:'9. Ngày tháng năm sinh & bản thân', qs:[
+ ['おたんじょうびは いつですか。','O-tanjōbi wa itsu desu ka.','Sinh nhật của bạn là ngày nào?','わたしの たんじょうびは じゅうにがつ はつかです。','Watashi no tanjōbi wa jūnigatsu hatsuka desu.','Sinh nhật của tôi là ngày 20 tháng 12.','～がつ ～にち です（ついたち・ふつか・みっか・よっか・いつか・むいか・なのか・ようか・ここのか・とおか・はつか）'],
+ ['なんねん うまれですか。','Nan-nen umare desu ka.','Bạn sinh năm bao nhiêu?','にせんご ねん うまれです。','Nisen-go nen umare desu.','Tôi sinh năm 2005.','～ねん うまれです'],
+ ['せいねんがっぴを おしえて ください。','Seinengappi o oshiete kudasai.','Hãy cho tôi biết ngày tháng năm sinh của bạn.','にせんご ねん じゅうにがつ はつかです。','Nisen-go nen jūnigatsu hatsuka desu.','Ngày 20 tháng 12 năm 2005.','～ねん ～がつ ～にち（năm → tháng → ngày）'],
+ ['なんさいですか。','Nansai desu ka.','Bạn bao nhiêu tuổi?','にじゅういっさいです。','Nijūissai desu.','Tôi 21 tuổi.','～さい です（いっさい・はっさい・じゅっさい・はたち＝20 tuổi）'],
+ ['なにどし ですか。','Nanidoshi desu ka.','Bạn tuổi con gì?','とりどし です。','Toridoshi desu.','Tôi tuổi Dậu (con gà).','～どし です'],
+ ['どこで うまれましたか。','Doko de umaremashita ka.','Bạn sinh ra ở đâu?','ハノイで うまれました。そだったのも ハノイです。','Hanoi de umaremashita. Sodatta no mo Hanoi desu.','Tôi sinh ra ở Hà Nội. Lớn lên cũng ở Hà Nội.','～で うまれました'],
+ ['たんじょうびには、いつも なにを しますか。','Tanjōbi ni wa, itsumo nani o shimasu ka.','Vào ngày sinh nhật, bạn thường làm gì?','かぞくと いっしょに ケーキを たべたり、ともだちと パーティーを したり します。','Kazoku to issho ni kēki o tabetari, tomodachi to pātī o shitari shimasu.','Tôi ăn bánh kem cùng gia đình, tổ chức tiệc với bạn bè…','～たり ～たり します'],
+ ['ことしの たんじょうびに、なにを もらいましたか。','Kotoshi no tanjōbi ni, nani o moraimashita ka.','Sinh nhật năm nay bạn được tặng gì?','ははから あたらしい とけいを もらいました。','Haha kara atarashii tokei o moraimashita.','Tôi được mẹ tặng một chiếc đồng hồ mới.','～から ～を もらいました']]},
 ];
 
 // PBL – vấn đáp dự án. Mỗi câu: [câu hỏi, nghĩa câu hỏi, câu trả lời, nghĩa câu trả lời, ghi chú]
